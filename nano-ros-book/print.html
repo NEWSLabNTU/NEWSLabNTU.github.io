@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a733a666.js";
+            window.path_to_searchindex_js = "searchindex-80697c8a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-8306af1e.js"></script>
@@ -6475,6 +6475,10 @@ static rcl_ret_t talker_configure(rcl_node_t* node, rclc_executor_t* executor,
     if (rc != RCL_RET_OK) {
         return rc;
     }
+    rc = rclc_parameter_declare_int(&amp;self-&gt;params, "period_ms", 1000);
+    if (rc != RCL_RET_OK) {
+        return rc;
+    }
     int64_t period_ms = 1000;
     (void)rclc_parameter_get_int(&amp;self-&gt;params, "period_ms", &amp;period_ms);
     printf("Publishing every %d ms\n", (int)period_ms);
@@ -6496,9 +6500,10 @@ static rcl_ret_t talker_configure(rcl_node_t* node, rclc_executor_t* executor,
 
 RCLC_C_COMPONENT(talker_t, talker_configure)
 </code></pre>
-<p>The C node reads parameters through rclc’s parameter server, which needs the
-image’s parameter services. Every image serves them unless it opts out, so
-there is nothing to declare.</p>
+<p>The C node keeps its parameters in rclc’s parameter server.
+<code>rclc_parameter_declare_int</code> states that the node has <code>period_ms</code>, with
+1000 as its default; a value the launch file gives is kept. The declaration
+is what chapter 9’s host image records and compares with the contract.</p>
 </div>
 
 <div class="nros-tab-panel" data-lang="cpp" role="group" aria-label="C++">
@@ -6527,8 +6532,7 @@ void Talker::on_tick() {
     ::rclcpp::Result r = node.create_publisher(pub_, "/reading");
     if (!r.ok()) return r;
     // The launch file's &lt;param name="period_ms" .../&gt;; 1000 ms when it sets none.
-    int64_t period_ms = 1000;
-    (void)node.get_parameter&lt;int64_t&gt;("period_ms", period_ms);
+    const int64_t period_ms = node.declare_parameter&lt;int64_t&gt;("period_ms", 1000);
     printf("Publishing every %d ms\n", static_cast&lt;int&gt;(period_ms));
     return node.create_wall_timer&lt;Talker, &amp;Talker::on_tick&gt;(
         timer_, static_cast&lt;uint32_t&gt;(period_ms), this);
@@ -6536,8 +6540,10 @@ void Talker::on_tick() {
 
 } // namespace sensor_node
 </code></pre>
-<p><code>node.get_parameter</code> reads from the image’s parameter store, which comes
-with the parameter services every image has unless it opts out.</p>
+<p><code>node.declare_parameter</code> states that the node has <code>period_ms</code>, with 1000 as
+its default, and returns the value the launch file gives when it gives one,
+as rclcpp’s does. The declaration is what chapter 9’s host image records and
+compares with the contract.</p>
 </div>
 
 </div>
@@ -6891,6 +6897,14 @@ on every run, in lines like this one:</p>
 <h2 id="write-the-contract"><a class="header" href="#write-the-contract">Write the contract</a></h2>
 <p>A contract is a YAML file with the launch file’s name and <code>.contract.yaml</code>,
 in the same directory. Write <code>launch/system.contract.yaml</code>:</p>
+<div class="nros-tabs">
+<div class="nros-tabs-bar" role="radiogroup" aria-label="Language">
+<label class="nros-tab"><input type="radio" name="nros-tabs-3d87b02c-1" value="rust" checked=""><span>Rust</span></label>
+<label class="nros-tab"><input type="radio" name="nros-tabs-3d87b02c-1" value="c"><span>C</span></label>
+<label class="nros-tab"><input type="radio" name="nros-tabs-3d87b02c-1" value="cpp"><span>C++</span></label>
+</div>
+
+<div class="nros-tab-panel" data-lang="rust" role="group" aria-label="Rust">
 <div class="nros-file-caption" data-mode="file"><code>src/sensor_node_bringup/launch/system.contract.yaml</code></div>
 
 <pre><code class="language-yaml probe=820 track=installed variant=qemu file=src/sensor_node_bringup/launch/system.contract.yaml"># What the system in system.launch.xml creates, so the build can size the
@@ -6947,6 +6961,144 @@ actions:
     server: [action_server_node/fibonacci]
     client: [action_client_node/fibonacci]
 </code></pre>
+</div>
+
+<div class="nros-tab-panel" data-lang="c" role="group" aria-label="C">
+<div class="nros-file-caption" data-mode="file"><code>src/sensor_node_bringup/launch/system.contract.yaml</code></div>
+
+<pre><code class="language-yaml probe=820 track=installed variant=qemu file=src/sensor_node_bringup/launch/system.contract.yaml"># What the system in system.launch.xml creates, so the build can size the
+# image for exactly that. Names are the names the code and the launch file
+# give: local endpoint names under nodes:, resolved names under topics:.
+version: 1
+
+nodes:
+  sensor_node:
+    params:
+      period_ms: { type: integer }
+    paths:
+      on_tick:
+        trigger: { timer: { rate: 2Hz } }
+        output: [reading]
+    pub:
+      reading: { qos: { depth: 1, durability: volatile } }
+  monitor_node:
+    params: {}
+    sub:
+      reading: { qos: { depth: 1, durability: volatile } }
+  server_node:
+    params: {}
+    srv:
+      add_two_ints: {}
+  client_node:
+    params: {}
+    paths:
+      issue_call:
+        trigger: { timer: { rate: 1Hz } }
+        output: []
+    cli:
+      add_two_ints: {}
+  action_server_node:
+    params: {}
+    paths:
+      tick:
+        trigger: { timer: { rate: 2Hz } }
+        output: []
+  action_client_node:
+    params: {}
+    paths:
+      tick:
+        trigger: { timer: { rate: 1Hz } }
+        output: []
+
+topics:
+  /sensor/reading:
+    type: tutorial_msgs/msg/Reading
+    pub: [sensor_node/reading]
+    sub: [monitor_node/reading]
+
+services:
+  /add_two_ints:
+    type: example_interfaces/srv/AddTwoInts
+    server: [server_node/add_two_ints]
+    client: [client_node/add_two_ints]
+
+actions:
+  /fibonacci:
+    type: example_interfaces/action/Fibonacci
+    server: [action_server_node/fibonacci]
+    client: [action_client_node/fibonacci]
+</code></pre>
+</div>
+
+<div class="nros-tab-panel" data-lang="cpp" role="group" aria-label="C++">
+<div class="nros-file-caption" data-mode="file"><code>src/sensor_node_bringup/launch/system.contract.yaml</code></div>
+
+<pre><code class="language-yaml probe=820 track=installed variant=qemu file=src/sensor_node_bringup/launch/system.contract.yaml"># What the system in system.launch.xml creates, so the build can size the
+# image for exactly that. Names are the names the code and the launch file
+# give: local endpoint names under nodes:, resolved names under topics:.
+version: 1
+
+nodes:
+  sensor_node:
+    params:
+      period_ms: { type: integer }
+    paths:
+      on_tick:
+        trigger: { timer: { rate: 2Hz } }
+        output: [reading]
+    pub:
+      reading: { qos: { depth: 1, durability: volatile } }
+  monitor_node:
+    params: {}
+    sub:
+      reading: { qos: { depth: 1, durability: volatile } }
+  server_node:
+    params: {}
+    srv:
+      add_two_ints: {}
+  client_node:
+    params: {}
+    paths:
+      issue_call:
+        trigger: { timer: { rate: 1Hz } }
+        output: []
+    cli:
+      add_two_ints: {}
+  action_server_node:
+    params: {}
+    paths:
+      tick:
+        trigger: { timer: { rate: 2Hz } }
+        output: []
+  action_client_node:
+    params: {}
+    paths:
+      tick:
+        trigger: { timer: { rate: 1Hz } }
+        output: []
+
+topics:
+  /sensor/reading:
+    type: tutorial_msgs/msg/Reading
+    pub: [sensor_node/reading]
+    sub: [monitor_node/reading]
+
+services:
+  /add_two_ints:
+    type: example_interfaces/srv/AddTwoInts
+    server: [server_node/add_two_ints]
+    client: [client_node/add_two_ints]
+
+actions:
+  /fibonacci:
+    type: example_interfaces/action/Fibonacci
+    server: [action_server_node/fibonacci]
+    client: [action_client_node/fibonacci]
+</code></pre>
+</div>
+
+</div>
+
 <p>Read it from the top:</p>
 <ul>
 <li><strong><code>nodes:</code></strong> has one entry per node, under the name the launch file gives
@@ -6959,7 +7111,9 @@ declares none, <code>params: {}</code>. That is not the same as leaving <code>pa
 out, which says nothing.</li>
 <li><strong><code>paths:</code></strong> is where timers live. A path with a <code>timer</code> trigger and no
 input is a periodic callback: the talker’s <code>on_tick</code> at 2 Hz (the 500 ms
-of chapter 7) and the client’s <code>issue_call</code> at 1 Hz.</li>
+of chapter 7) and the client’s <code>issue_call</code> at 1 Hz. The C and C++ action
+nodes do their work from a timer too, so their contract adds a <code>tick</code> path
+for each: the server at 2 Hz, the client at 1 Hz.</li>
 <li><strong><code>qos:</code></strong> states the quality of service an endpoint uses. <code>depth: 1</code>
 keeps one sample, and <code>durability: volatile</code> keeps none for late joiners.</li>
 <li><strong><code>topics:</code>, <code>services:</code> and <code>actions:</code></strong> wire the endpoints together under
@@ -7103,6 +7257,72 @@ broken down by symbol and by owner.</li>
 <p>The contract and the sizing it drives follow RFC-0124 D6 for this walkthrough;
 the census follows the contract’s retirement of the per-component <code>ENTITIES</code>
 list, which declared counts beside the code with nothing comparing the two.</p>
+<style>
+/* One group is one card: a frame around the tab strip and the panel, so the
+   tabs read as the panel's own labels. The selected tab takes the page colour
+   and an accent line, and opens into the panel; a code block inside sits flush
+   against the frame instead of drawing a second border. Colours derive from
+   mdBook's --fg/--bg/--links, so every theme applies. */
+.nros-tabs { --nros-tabs-edge: color-mix(in srgb, var(--fg) 25%, var(--bg));
+  margin: 1em 0; border: 1px solid var(--nros-tabs-edge); border-radius: 6px; overflow: hidden; }
+.nros-tabs-bar { display: flex; flex-wrap: wrap;
+  background: color-mix(in srgb, var(--fg) 7%, var(--bg));
+  border-bottom: 1px solid var(--nros-tabs-edge); }
+.nros-tab { position: relative; padding: 0.4em 1.1em; margin-bottom: -1px; cursor: pointer;
+  border-right: 1px solid transparent; border-top: 2px solid transparent; color: var(--fg); }
+.nros-tab:hover { background: color-mix(in srgb, var(--fg) 12%, var(--bg)); }
+.nros-tab:has(input:checked) { background: var(--bg); color: var(--links); font-weight: 600;
+  border-top-color: var(--links); border-right-color: var(--nros-tabs-edge);
+  border-bottom: 1px solid var(--bg); }
+.nros-tab:first-child:has(input:checked) { border-left: none; }
+.nros-tab:not(:first-child):has(input:checked) { border-left: 1px solid var(--nros-tabs-edge); }
+.nros-tab:has(input:focus-visible) { outline: 2px solid var(--links); outline-offset: -2px; }
+.nros-tab input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.nros-tab-panel > * { margin-left: 1rem; margin-right: 1rem; }
+.nros-tab-panel > :first-child { margin-top: 0.8em; }
+.nros-tab-panel > :last-child { margin-bottom: 0.8em; }
+.nros-tab-panel > pre { margin-left: 0; margin-right: 0; }
+.nros-tab-panel > pre:first-child { margin-top: 0; }
+.nros-tab-panel > pre:last-child { margin-bottom: 0; }
+.nros-tab-panel > pre > code { border: none; border-radius: 0; }
+.nros-tab-panel > pre:not(:first-child) > code { border-top: 1px solid var(--nros-tabs-edge); }
+.nros-tab-panel > pre:not(:last-child) > code { border-bottom: 1px solid var(--nros-tabs-edge); }
+.nros-tabs:has(> .nros-tabs-bar input[value="rust"]:not(:checked)) > .nros-tab-panel[data-lang="rust"] { display: none; }
+.nros-tabs:has(> .nros-tabs-bar input[value="c"]:not(:checked)) > .nros-tab-panel[data-lang="c"] { display: none; }
+.nros-tabs:has(> .nros-tabs-bar input[value="cpp"]:not(:checked)) > .nros-tab-panel[data-lang="cpp"] { display: none; }
+@media print {
+  .nros-tabs { border: none; }
+  .nros-tabs-bar { display: none; }
+  .nros-tab-panel { display: block !important; }
+  .nros-tab-panel::before { content: attr(aria-label); font-weight: 600; }
+}
+</style>
+<script>
+(function () {
+  if (window.nrosLangTabs) return;
+  window.nrosLangTabs = true;
+  var KEY = "nros-book-lang";
+  function radios() { return document.querySelectorAll(".nros-tabs-bar input[type=radio]"); }
+  function pick(lang) {
+    radios().forEach(function (r) { if (r.value === lang) r.checked = true; });
+  }
+  function restore() {
+    var saved = null;
+    try { saved = window.localStorage.getItem(KEY); } catch (e) {}
+    if (saved) pick(saved);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", restore);
+  else restore();
+  document.addEventListener("change", function (ev) {
+    var r = ev.target;
+    if (!r.matches || !r.matches(".nros-tabs-bar input[type=radio]")) return;
+    var before = r.getBoundingClientRect().top;
+    pick(r.value);
+    window.scrollBy(0, r.getBoundingClientRect().top - before);
+    try { window.localStorage.setItem(KEY, r.value); } catch (e) {}
+  });
+})();
+</script>
 <style>
 .nros-level-badge { display: inline-block; margin: 0 0 1em; padding: 0.15em 0.7em;
   border: 1px solid var(--table-border-color); border-radius: 999px;
@@ -13880,6 +14100,16 @@ release records that history when it is cut. A checkout, or a release cut
 before the history existed, prints <code>not recorded in this checkout</code> there.
 <a href="#board-support-levels">Board Support Levels</a> says what
 each status word means.</p>
+<p><code>nros board show &lt;board&gt;</code> also lists the board’s <code>examples</code>: workspaces its
+package ships, ready to copy out. Start a project from one:</p>
+<pre><code class="language-bash probe=3135 track=installed">nros new board_ws --example talker --board linux
+</code></pre>
+<pre><code class="language-text">nros new: copied example `talker` for board `linux` to board_ws
+  next: cd board_ws &amp;&amp; nros build
+</code></pre>
+<p>The copy is yours from then on. Each example’s talker is already a test
+(<code>nros test</code>). An example is in one language, Rust on most boards and C++ on
+a few; for another language, start from a template.</p>
 <h3 id="see-the-project-templates"><a class="header" href="#see-the-project-templates">See the project templates</a></h3>
 <pre><code class="language-bash probe=3140 track=installed">nros template list
 </code></pre>
@@ -14404,9 +14634,12 @@ workspace, finds it on the same rungs and prints the one it chose:</p>
 <p>It never takes the store’s workspace, which is not yours to patch. With none
 of the others, it stops and names <code>--zephyr-workspace</code>.</p>
 <p>When a change needs the application’s own <code>CMakeLists.txt</code> or <code>prj.conf</code>,
-take the application over with <code>nros materialize zephyr</code>. That writes it to
-<code>src/zephyr_entry/</code>, and <code>nros build</code> builds your copy from then on. Delete
-the directory to return to the generated one. An application that owns its
+take the application over with <code>nros materialize zephyr</code>, in Rust, C or
+C++. That writes it to <code>src/zephyr_entry/</code>, and <code>nros build</code> builds your copy
+from then on. The first build after it starts the west build directory from
+scratch once, and says so, because that directory was configured for the
+generated application. Delete <code>src/zephyr_entry/</code> to return to the generated
+one. An application that owns its
 <code>west build</code> and has no bringup at all is
 <a href="#a-zephyr-app-you-build-with-west">A Zephyr app you build with west</a>.</p>
 <h2 id="if-it-doesnt-work-39"><a class="header" href="#if-it-doesnt-work-39">If it doesn’t work</a></h2>
@@ -16582,16 +16815,15 @@ what you added by hand, such as a debug probe’s serial number (<code>probe</co
 or a command that power-cycles the board (<code>power_cycle</code>).</p>
 <p>The scan matches the USB id the board’s descriptor states for its console.
 A console read through your own USB-to-UART adapter, as the Nucleo-F767ZI’s
-is, has no id the board can state, so record the adapter by hand. Its name
-under <code>/dev/serial/by-id/</code> ends with its serial number. Add an entry to
-<code>bench.toml</code> that names the board and that serial number:</p>
-<pre><code class="language-toml">[[board]]
-name   = "nucleo-f767zi-zephyr"
-serial = "A50285BI"
+is, has no id the board can state, so record the adapter for the board
+yourself, naming its device:</p>
+<pre><code class="language-bash probe=425 track=installed variant=bench">nros bench add nucleo-f767zi-zephyr --port /dev/ttyUSB0
 </code></pre>
-<p><code>nros flash</code> and <code>nros test</code> then find the adapter on any USB port. An
-adapter with no serial number cannot be recorded. Pass <code>--port</code> to each run,
-or set <code>NROS_PORT</code>, instead.</p>
+<blockquote>
+<p><strong>Not replayed.</strong> No probe runs this line (a CI runner has no board), so it is written from the command’s own tests, not measured (<a href="https://github.com/NEWSLabNTU/nano-ros/blob/main/docs/issues/archived/2176-unprobed-fvp-sitl-flash-lines.md">tracking issue</a>).</p>
+</blockquote>
+<p>It is recorded by its USB serial number, as a scanned board is, so <code>nros flash</code> and <code>nros test</code> find it on any USB port. An adapter with no serial
+number is refused: pass <code>--port</code> to each run, or set <code>NROS_PORT</code>, instead.</p>
 <h3 id="read-the-flash-plan"><a class="header" href="#read-the-flash-plan">Read the flash plan</a></h3>
 <p>From the workspace root, print what <code>nros flash</code>
 would do, and where each fact came from, without touching the board:</p>
@@ -16647,8 +16879,9 @@ baud = 921600             # a serial console's rate
 and <code>command</code>. <code>runner</code> picks the flash method’s own runner, the tool that
 drives your probe (<code>runner = "pyocd"</code> makes it <code>west flash --runner pyocd</code>),
 for a bench whose probe is not the one the board’s Zephyr definition
-defaults to. For one run, <code>--runner &lt;name&gt;</code> picks it instead, and arguments
-after <code>--</code> go to the flasher unchanged.</p>
+defaults to. The image’s <code>runner</code> beats one the board’s descriptor states.
+For one run, <code>--runner &lt;name&gt;</code> beats both, and arguments after <code>--</code> go to the
+flasher unchanged.</p>
 <h2 id="flash-a-board-nano-ros-does-not-ship"><a class="header" href="#flash-a-board-nano-ros-does-not-ship">Flash a board nano-ros does not ship</a></h2>
 <p>A board you add yourself is a board package of your own;
 <a href="#add-a-board">Add a board</a> takes one from a descriptor to
@@ -18944,17 +19177,20 @@ an expectation.</p>
 
 1 test(s): 1 passed, 0 failed
 </code></pre>
-<p>The build output and the router’s messages go to stderr, and each test’s
-console goes to its <code>console.log</code>. <code>-v</code> streams the console as well. A failing
-test’s line says why it failed. The summary then shows the last lines of its
-console and the log’s path:</p>
-<pre><code class="language-text">FAIL  tw_node_bringup:linux            host                8.8 s  timed out after 8.0 s without `This line is never printed`
+<p>The build output and the router’s messages go to stderr. Each run keeps its
+logs in a directory of its own, <code>build/nros/test/run-&lt;time&gt;-&lt;pid&gt;/&lt;image&gt;/</code>:
+the console in <code>console.log</code>, and the router’s in <code>router.log</code>. A later run
+never overwrites them. <code>-v</code> streams the console as well. A failing test’s line
+says why it failed. The summary then shows the last lines of its console and
+the log’s path:</p>
+<pre><code class="language-text">FAIL  talker_node_bringup:linux        host               12.2 s  timed out after 8.0 s without `This line is never printed`
 
 1 test(s): 0 passed, 1 failed
 
-FAIL tw_node_bringup:linux: timed out after 8.0 s without `This line is never printed`
-  | [INFO] tw_node: [9965790.102303] Publishing: 'Hello World: 7'
-  log: …/build/nros/run/tw_node_bringup_linux/console.log
+FAIL talker_node_bringup:linux: timed out after 8.0 s without `This line is never printed`
+  | [INFO] talker_node: [9716162.814898] Publishing: 'Hello World: 7'
+  | nros: termination signal received; closing the RMW session
+  log: …/build/nros/test/run-1796045627-3802429/talker_node_bringup_linux/console.log
 </code></pre>
 <p><code>nros test</code> exits 0 when every test passed and 1 when any failed. A selection
 with no test image in it is an error, never a pass. <code>--json</code> prints the
@@ -18974,13 +19210,25 @@ results as one JSON document, for CI.</p>
 </table>
 </div>
 <p>A board that needs real hardware is flashed and its console watched, as
-<code>nros flash --monitor</code> does. It is tested only when you name it or pass
+<code>nros flash --monitor</code> does. When a debug probe programs it (<code>pyocd</code>,
+<code>jlink</code>, <code>openocd</code>, <code>probe-rs</code>, …), the console opens before the flash, so
+the boot lines are in the log, and <code>timeout</code> counts from the end of the
+flash. Any other flasher, such as a serial bootloader, flashes first and
+says that boot lines may be missing. It is tested only when you name it or pass
 <code>--all</code>, so a plain <code>nros test</code> never fails over a board nobody asked for. A
 named board that is not attached fails its tests and is never skipped. The
 failure names the board, and <code>nros bench scan</code> records which port a board is
 on.</p>
 <p>Tests run one after another, since two can need the same port, router or
 emulator network.</p>
+<h2 id="a-test-shares-the-router"><a class="header" href="#a-test-shares-the-router">A test shares the router</a></h2>
+<p>A test on the host or in an emulator uses the router at the image’s
+locator, <code>tcp/127.0.0.1:7447</code> for a scaffolded image, as <code>nros run</code> does. It
+starts one there, or joins the one already listening, and then says it is
+reusing it. So a test run beside your own <code>zenohd</code> joins your graph: your
+nodes see the test’s topics, and a test can pass on a line another process
+caused. Two <code>nros test</code> runs on one host share one router the same way. Stop
+your own router before you run the tests, and run one <code>nros test</code> at a time.</p>
 <style>
 .nros-level-badge { display: inline-block; margin: 0 0 1em; padding: 0.15em 0.7em;
   border: 1px solid var(--table-border-color); border-radius: 999px;
