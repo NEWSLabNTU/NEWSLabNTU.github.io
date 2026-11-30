@@ -37,10 +37,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-902525b2.js";
+            window.path_to_searchindex_js = "searchindex-0de725f7.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-c0c7c6aa.js"></script>
+        <script src="toc-8306af1e.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -3993,9 +3993,13 @@ name = "sensor_node"
 [image.freertos]
 board = "mps2-an385-freertos"
 stack_floor_image = "talker/rust/zenoh@mps2-an385-freertos"
+
+# `nros test` runs this image and passes once the talker publishes.
+[image.freertos.test]
+expect = ["Publishing:"]
 </code></pre>
 <p>A C or C++ project’s file is the same, but for <code>c</code> or <code>cpp</code> in place of
-<code>rust</code> on the last line. The bringup holds <code>package.xml</code>, this
+<code>rust</code> on the <code>stack_floor_image</code> line. The bringup holds <code>package.xml</code>, this
 <code>system.toml</code> and a contract file that chapter 3 looks at, and no code. Its
 three tables answer three questions:</p>
 <ul>
@@ -4011,7 +4015,9 @@ table has no <code>locator</code> line, so the image reaches its zenoh router th
 the board states: TCP to <code>10.0.2.2:7447</code>, over the board’s emulated
 Ethernet. <code>stack_floor_image</code> names the template the image was made from,
 whose measured stack use the build checks this image against; remove it
-once the image is no longer that template.</li>
+once the image is no longer that template. Its <code>test</code> table makes the
+image a test: <code>nros test</code> builds it, runs it, and passes once a console
+line contains <code>Publishing:</code> (<a href="#test-an-image">Test an image</a>).</li>
 </ul>
 <p>Every configuration choice of the project lives in this file, never in a
 node package. Moving the talker to another board is another <code>[image.*]</code>
@@ -18983,6 +18989,81 @@ the image’s one value (above).</p>
 .nros-level-badge .nros-level-type { color: var(--links); font-weight: 600; }
 </style>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="test-an-image"><a class="header" href="#test-an-image">Test an image</a></h1>
+<div class="nros-level-badge" data-type="how-to" data-level="2"><span class="nros-level-type">How-to</span> · <span class="nros-level-name">Level 2: Building real applications</span></div>
+
+<p>An image becomes a test once it states what its console must show. <code>nros test</code>
+builds every such image that runs on this machine, runs it, and checks its
+console, then says which tests failed.</p>
+<h2 id="make-an-image-a-test"><a class="header" href="#make-an-image-a-test">Make an image a test</a></h2>
+<p>Add an <code>[image.&lt;id&gt;.test]</code> table to the image in the bringup’s <code>system.toml</code>:</p>
+<pre><code class="language-toml">[image.linux]
+board = "linux"
+
+[image.linux.test]
+expect = ["Publishing:"]
+timeout = 30
+</code></pre>
+<p>Its keys are <code>nros run</code>’s grading flags: <code>expect</code>, <code>expect_regex</code>, <code>forbid</code>,
+<code>forbid_regex</code>, <code>settle</code> and <code>timeout</code>. One more, <code>exit</code>, is the exit code the
+target must end with. <a href="#systemtoml-keys">system.toml keys</a>
+lists what each one means. The image stays an ordinary image: <code>nros build</code>,
+<code>nros run</code> and <code>nros flash</code> treat it as before.</p>
+<p>A test passes when every <code>expect</code> line has appeared within <code>timeout</code> seconds
+(60 if the table states none) and no <code>forbid</code> line has. With <code>exit</code> and no
+expectation, it passes when the target ends with that code. Only a host
+process or an emulator reports one; a board does not, so a board’s test needs
+an expectation.</p>
+<h2 id="run-the-tests"><a class="header" href="#run-the-tests">Run the tests</a></h2>
+<p>Run <code>nros test</code> in the project. It prints one line per test, then a summary:</p>
+<pre><code class="language-text">PASS  tw_node_bringup:linux            host                2.9 s
+
+1 test(s): 1 passed, 0 failed
+</code></pre>
+<p>The build output and the router’s messages go to stderr, and each test’s
+console goes to its <code>console.log</code>. <code>-v</code> streams the console as well. A failing
+test’s line says why it failed. The summary then shows the last lines of its
+console and the log’s path:</p>
+<pre><code class="language-text">FAIL  tw_node_bringup:linux            host                8.8 s  timed out after 8.0 s without `This line is never printed`
+
+1 test(s): 0 passed, 1 failed
+
+FAIL tw_node_bringup:linux: timed out after 8.0 s without `This line is never printed`
+  | [INFO] tw_node: [9965790.102303] Publishing: 'Hello World: 7'
+  log: …/build/nros/run/tw_node_bringup_linux/console.log
+</code></pre>
+<p><code>nros test</code> exits 0 when every test passed and 1 when any failed. A selection
+with no test image in it is an error, never a pass. <code>--json</code> prints the
+results as one JSON document, for CI.</p>
+<h2 id="choose-which-tests-run"><a class="header" href="#choose-which-tests-run">Choose which tests run</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Command</th><th>Runs</th></tr>
+</thead>
+<tbody>
+<tr><td><code>nros test</code></td><td>Every test image whose board runs on this machine: the host, or an emulator such as QEMU</td></tr>
+<tr><td><code>nros test &lt;image&gt;…</code></td><td>Only those images</td></tr>
+<tr><td><code>nros test --board &lt;board&gt;</code></td><td>The test images built for that board, real hardware included</td></tr>
+<tr><td><code>nros test --all</code></td><td>Every test image, real hardware included</td></tr>
+</tbody>
+</table>
+</div>
+<p>A board that needs real hardware is flashed and its console watched, as
+<code>nros flash --monitor</code> does. It is tested only when you name it or pass
+<code>--all</code>, so a plain <code>nros test</code> never fails over a board nobody asked for. A
+named board that is not attached fails its tests and is never skipped. The
+failure names the board, and <code>nros bench scan</code> records which port a board is
+on.</p>
+<p>Tests run one after another, since two can need the same port, router or
+emulator network.</p>
+<style>
+.nros-level-badge { display: inline-block; margin: 0 0 1em; padding: 0.15em 0.7em;
+  border: 1px solid var(--table-border-color); border-radius: 999px;
+  background: var(--table-alternate-bg); color: var(--fg); font-size: 0.85em; }
+.nros-level-badge .nros-level-type { color: var(--links); font-weight: 600; }
+</style>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="troubleshoot"><a class="header" href="#troubleshoot">Troubleshoot</a></h1>
 <div class="nros-level-badge" data-type="how-to" data-level="2"><span class="nros-level-type">How-to</span> · <span class="nros-level-name">Level 2: Building real applications</span></div>
 
@@ -25324,7 +25405,7 @@ timeout = 30
 <tr><td><code>forbid</code></td><td>Text that fails the test the moment a line contains it, before or after the expectation is met</td></tr>
 <tr><td><code>forbid_regex</code></td><td>As <code>forbid</code>, with regular expressions</td></tr>
 <tr><td><code>settle</code></td><td>Once the expectation is met, keep watching this many seconds</td></tr>
-<tr><td><code>timeout</code></td><td>Seconds to the expectation. Past it, the test fails</td></tr>
+<tr><td><code>timeout</code></td><td>Seconds to the expectation, or to the target’s end for a test that states only <code>exit</code>. Past it, the test fails. Default 60</td></tr>
 <tr><td><code>exit</code></td><td>The exit code the target must end with, where it reports one</td></tr>
 </tbody>
 </table>
@@ -27008,6 +27089,7 @@ Run on a target:
   run          Run an image on its target: a host process or an emulator. Builds it if stale, starts the router it needs, streams its console and stops everything on exit. `--expect` grades the console; `--dry-run [--why]` prints the resolved plan instead. A hardware image is `nros flash --monitor`
   flash        Flash an image onto a real board: builds it if stale, runs the board's human steps, flashes, and with `--monitor` watches the console on the same port. `--expect` grades it; `--dry-run [--why]` prints the plan instead
   monitor      Attach to a running board's console: `--expect` grades it, `--send` writes to it. In a workspace the image's board states the port and baud; elsewhere `--port` names the device
+  test         Build and run the project's test images on their targets, grading each by its console: one line per test, then a summary, and exit 0 only if every test passed. By default only the test images that run on this machine; `--board &lt;name&gt;` or `--all` adds real hardware
   bench        This machine's boards: `scan` records which attached USB device is which board in `$NROS_HOME/bench.toml`, `list` prints it with what is attached now. It supplies ports and probes, never test scope
   debug        Debug an image on its target (reserved: not available yet)
 
@@ -27868,6 +27950,25 @@ Options:
 
   -V, --version
           Print version
+</code></pre>
+<h3 id="nros-test"><a class="header" href="#nros-test"><code>nros test</code></a></h3>
+<pre><code class="language-text">Build and run the project's test images on their targets, grading each by its console: one line per test, then a summary, and exit 0 only if every test passed. By default only the test images that run on this machine; `--board &lt;name&gt;` or `--all` adds real hardware
+
+Usage: nros test [OPTIONS] [IMAGES]...
+
+Arguments:
+  [IMAGES]...  The test images to run (`&lt;image&gt;` or `&lt;bringup&gt;:&lt;image&gt;`). Omitted: every test image whose board runs on this machine (the host, or an emulator)
+
+Options:
+      --board &lt;BOARD&gt;                  The test images built for this board, real hardware included: it is flashed and its console watched, as `nros flash --monitor` does. A board that is not attached fails its tests
+      --all                            Every test image, real hardware included
+      --json                           Print the results as one JSON document
+      --workspace &lt;WORKSPACE&gt;          Workspace root (auto-detected from cwd if omitted)
+      --nano-ros-path &lt;NANO_ROS_PATH&gt;  nano-ros checkout (auto-detected if omitted)
+      --zephyr-workspace &lt;DIR&gt;         The Zephyr workspace the builds use, as `nros build --zephyr-workspace` takes it
+  -v, --verbose                        Also print each build's detail and each run's console
+  -h, --help                           Print help
+  -V, --version                        Print version
 </code></pre>
 <h3 id="nros-bench"><a class="header" href="#nros-bench"><code>nros bench</code></a></h3>
 <pre><code class="language-text">This machine's boards: `scan` records which attached USB device is which board in `$NROS_HOME/bench.toml`, `list` prints it with what is attached now. It supplies ports and probes, never test scope
