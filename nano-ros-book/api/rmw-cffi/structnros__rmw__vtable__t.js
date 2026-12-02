@@ -44,6 +44,7 @@ var structnros__rmw__vtable__t =
     [ "process_raw_in_place", "structnros__rmw__vtable__t.html#a0c54142460f40c6f746245cd26b4842b", null ],
     [ "publish", "structnros__rmw__vtable__t.html#ac3bd9eee861b6d0ef77d972b66e053f0", null ],
     [ "publish_loaned_message", "structnros__rmw__vtable__t.html#a67b62236df8d36cbeb4875c7541b78ab", null ],
+    [ "publish_on_demand", "structnros__rmw__vtable__t.html#aaaa86063e21c8052ae00c14c970e700e", null ],
     [ "publish_streamed", "structnros__rmw__vtable__t.html#ad98899285900d7d894ac2da61b9d80a5", null ],
     [ "publisher_assert_liveliness", "structnros__rmw__vtable__t.html#a2c45676dad31918c5830631af30cf554", null ],
     [ "publisher_count_matched_subscriptions", "structnros__rmw__vtable__t.html#a049e0115f82a7a0bad650bd74cb6b845", null ],
