@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-dd5cd680.js";
+            window.path_to_searchindex_js = "../searchindex-94de3533.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8306af1e.js"></script>
@@ -188,7 +188,18 @@ the section below says so).</p>
 <p>The checkout’s <code>.env</code> file for in-tree builds: see
 <a href="../internals/dev-env/build-commands.html#the-env-file">Internals → Build Commands</a>.</p>
 <h2 id="runtime-configuration"><a class="header" href="#runtime-configuration">Runtime Configuration</a></h2>
-<p>Examples use <code>ExecutorConfig::from_env()</code> for configuration:</p>
+<p>Read by a Linux or NuttX process. An image with no process environment
+(FreeRTOS, ThreadX, Zephyr, bare metal) uses what its <code>system.toml</code> states.
+When a variable overrides a value the image states, the process warns once,
+naming both: <code>ROS_DOMAIN_ID=7 overrides system.toml's domain_id=42</code>.</p>
+<p>An image with no process environment cannot follow a variable you export, so
+<code>nros build</code> and <code>nros configure</code> say so, once per variable, when one of the
+variables below is set in the shell that builds it:</p>
+<pre><code class="language-text">note: ROS_DOMAIN_ID=5 is set in this shell, but image `talker` (board mps2-an385-freertos) has no process environment: it uses system.toml's domain_id=7. Change system.toml to change it.
+</code></pre>
+<p>Whether a board’s images have an environment is the board descriptor’s
+<code>process_env = true | false</code> under <code>[board.capabilities]</code>; left out, the
+platform decides (a Linux or NuttX process has one).</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -197,37 +208,89 @@ the section below says so).</p>
 <tbody>
 <tr><td><code>ROS_DOMAIN_ID</code></td><td>ROS 2 domain ID</td><td><code>0</code></td></tr>
 <tr><td><code>NROS_LOCATOR</code></td><td>RMW locator (<code>tcp/…</code>, <code>udp/…</code>, <code>serial/…</code>, or <code>tls/…</code>)</td><td><code>tcp/127.0.0.1:7447</code></td></tr>
-<tr><td><code>NROS_SESSION_MODE</code></td><td>Session mode: <code>client</code> or <code>peer</code></td><td><code>client</code></td></tr>
-<tr><td><code>NROS_NODE_NAMESPACE</code></td><td>Replaces the namespace of every node the process creates; warns once when a node stated another</td><td>the node’s own</td></tr>
-<tr><td><code>NROS_NODE_NAME</code></td><td>Renames the node of an image that states exactly one node (<code>[image] node_count</code>); otherwise ignored with a notice</td><td>the node’s own</td></tr>
+<tr><td><code>NROS_SESSION_MODE</code></td><td>Session mode: <code>client</code> or <code>peer</code>. A set value wins over the session file’s <code>mode</code></td><td><code>client</code></td></tr>
+<tr><td><code>NROS_RMW</code></td><td>Picks the backend among the ones the image links; compared with the image’s <code>rmw</code></td><td>the image’s <code>rmw</code></td></tr>
+<tr><td><code>NROS_NODE_NAME</code></td><td>Renames the node of an image that states one node, warning once. In an image with several nodes, or one that does not state how many, it is ignored with a notice: name each node in <code>system.toml</code> or with a launch remap. Launch remaps written for the stated name still apply</td><td>the launch’s or the application’s name</td></tr>
+<tr><td><code>NROS_NODE_NAMESPACE</code></td><td>Puts every node of the image in this namespace, warning once when a node stated a different one</td><td>the launch’s namespace</td></tr>
+<tr><td><code>NROS_BRIDGE_&lt;N&gt;_LOCATOR</code>, <code>NROS_BRIDGE_&lt;N&gt;_DOMAIN</code></td><td>The bridge binary: the locator and domain of the bridged <code>[[domain]]</code> named <code>&lt;N&gt;</code> (upper-cased, other characters as <code>_</code>). Warns when it differs from the <code>[[domain]]</code>; a domain that is not a number stops the bridge</td><td>the <code>[[domain]]</code>’s</td></tr>
 </tbody>
 </table>
 </div>
-<p><code>NROS_NODE_NAME</code> can’t rename an image with two or more nodes, or one whose
-node count is unstated, such as one built without <code>nros build</code>. Name those
-nodes in <code>system.toml</code>, or with a launch remap. See
-<a href="../guide/platforms/linux-host.html">Linux host</a> for the warnings each case
-prints.</p>
+<p>See <a href="../guide/platforms/linux-host.html">Linux host</a> for the warnings
+<code>NROS_NODE_NAME</code> and <code>NROS_NODE_NAMESPACE</code> print in each case.</p>
+<h3 id="middleware-files"><a class="header" href="#middleware-files">Middleware files</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Variable</th><th>Backend</th><th>What it does</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ZENOH_SESSION_CONFIG_URI</code></td><td>zenoh</td><td>A zenoh session config file (json5, the file <code>rmw_zenoh</code> reads). It replaces the image’s baked session file whole; when the image baked one, a warning says so. A value that is not UTF-8 is read as unset</td></tr>
+<tr><td><code>ZENOH_CONFIG_OVERRIDE</code></td><td>zenoh</td><td>Key overrides in <code>rmw_zenoh</code>’s syntax, <code>key/path=json5value</code> entries separated by <code>;</code> (<code>mode="client";connect/endpoints=["tcp/10.0.0.1:7447"]</code>). Each entry is read as the same key in a session file would be, a key zenoh-pico cannot take included (refused), and applied over the session file. When it changes a key the image’s file states, a warning names the key and the file’s value. Its <code>mode</code> wins over <code>NROS_SESSION_MODE</code>, as in <code>rmw_zenoh</code>, where the override is applied last; when the two disagree, a warning names both</td></tr>
+<tr><td><code>CYCLONEDDS_URI</code></td><td>Cyclone DDS</td><td>Cyclone’s own configuration. It composes with the image’s baked <code>rmw_config</code> file: Cyclone applies both, a value the variable sets over the file’s, and a list element (such as a peer) appended. When the image baked a file, a warning says the two compose</td></tr>
+</tbody>
+</table>
+</div>
 <blockquote>
-<p><strong>Retired legacy names</strong>: <code>ZENOH_LOCATOR</code> and <code>ZENOH_MODE</code>
+<p><strong>Retired names, refused at startup</strong>: <code>ZENOH_LOCATOR</code> and <code>ZENOH_MODE</code>
 are no longer read. Setting either is a startup ERROR naming its
 replacement (<code>NROS_LOCATOR</code> / <code>NROS_SESSION_MODE</code>) — Rust panics in
 <code>resolve_hosted</code> / returns <code>InitError::RetiredEnvVar</code> from <code>nros::init</code>,
 C / C++ init returns <code>RCL_RET_INVALID_ARGUMENT</code> / <code>NROS_CPP_RET_INVALID_ARGUMENT</code>
 and logs the reason. Refused rather than ignored: an ignored locator would
 dial the default router and read as “no delivery”.</p>
+<p>The six <code>ZENOH_*</code> variables nano-ros once read are refused the same way,
+where the zenoh session opens, each naming its <code>ZENOH_CONFIG_OVERRIDE</code> key:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Retired</th><th>Set instead</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ZENOH_LISTEN</code></td><td><code>ZENOH_CONFIG_OVERRIDE='listen/endpoints=[...]'</code></td></tr>
+<tr><td><code>ZENOH_MULTICAST_SCOUTING</code></td><td><code>ZENOH_CONFIG_OVERRIDE='scouting/multicast/enabled=...'</code></td></tr>
+<tr><td><code>ZENOH_SCOUTING_TIMEOUT</code></td><td><code>ZENOH_CONFIG_OVERRIDE='scouting/timeout=...'</code></td></tr>
+<tr><td><code>ZENOH_TLS_ROOT_CA_CERTIFICATE</code></td><td><code>ZENOH_CONFIG_OVERRIDE='transport/link/tls/root_ca_certificate=...'</code></td></tr>
+<tr><td><code>ZENOH_TLS_ROOT_CA_CERTIFICATE_BASE64</code></td><td><code>ZENOH_CONFIG_OVERRIDE='transport/link/tls/root_ca_certificate_base64=...'</code></td></tr>
+<tr><td><code>ZENOH_TLS_VERIFY_NAME_ON_CONNECT</code></td><td><code>ZENOH_CONFIG_OVERRIDE='transport/link/tls/verify_name_on_connect=...'</code></td></tr>
+</tbody>
+</table>
+</div>
 </blockquote>
-<blockquote>
-<p><strong>Retired TLS names</strong>: <code>ZENOH_TLS_ROOT_CA_CERTIFICATE</code>,
-<code>ZENOH_TLS_ROOT_CA_CERTIFICATE_BASE64</code> and <code>ZENOH_TLS_VERIFY_NAME_ON_CONNECT</code>
-are retired. This release still reads them; a later one refuses them.
-State TLS in the image’s session file instead: see
-<a href="../guide/rmw/configure-zenoh.html">Configure zenoh</a>, step 6.</p>
-</blockquote>
+<h3 id="stock-ros-2-variables"><a class="header" href="#stock-ros-2-variables">Stock ROS 2 variables</a></h3>
+<p>A ROS 2 shell sets variables a nano-ros process either honours, does not
+read, or refuses.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Variable</th><th>What nano-ros does</th></tr>
+</thead>
+<tbody>
+<tr><td><code>RCUTILS_CONSOLE_OUTPUT_FORMAT</code></td><td>Honoured by the Linux console (Rust, C and C++): rcutils’ tokens <code>{severity}</code>, <code>{name}</code>, <code>{message}</code>, <code>{file_name}</code>, <code>{line_number}</code>, <code>{time}</code>, <code>{time_as_nanoseconds}</code> (<code>{function_name}</code> is empty, as nano-ros records no function name; <code>{time}</code> and <code>{time_as_nanoseconds}</code> are the wall clock, seconds since the UNIX epoch as rcutils prints them, where the platform has one, as Linux does, and the board’s monotonic clock where it has none). Unset: <code>[INFO] &lt;logger&gt;: [&lt;stamp&gt;] &lt;message&gt;</code></td></tr>
+<tr><td><code>RCUTILS_COLORIZED_OUTPUT</code></td><td>Honoured by the Linux console: <code>1</code> colours each line by severity as rcutils does, <code>0</code> never. Unset: no colour</td></tr>
+<tr><td><code>RUST_LOG</code></td><td>The log level of the <code>linux</code> board’s stdout sink, Rust road only</td></tr>
+<tr><td><code>ROS_LOCALHOST_ONLY</code>, <code>ROS_AUTOMATIC_DISCOVERY_RANGE</code>, <code>ROS_STATIC_PEERS</code></td><td>Not read: discovery scope and peers are the middleware file’s (<code>rmw_config</code>). Stock ROS 2’s own defaults (<code>ROS_LOCALHOST_ONLY=0</code>, <code>ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET</code>) say nothing</td></tr>
+<tr><td><code>RMW_IMPLEMENTATION</code></td><td>Not read: an image links its backends at build time and <code>NROS_RMW</code> picks among them. Says so only when it names another backend than the image’s (<code>rmw_zenoh_cpp</code> on a zenoh image is silent)</td></tr>
+<tr><td><code>ROS_NAMESPACE</code></td><td>Not read, as stock rcl does not read it; <code>NROS_NODE_NAMESPACE</code> is the override</td></tr>
+<tr><td><code>ROS_LOG_DIR</code>, <code>ROS_HOME</code></td><td>Not read: nano-ros writes no log file</td></tr>
+<tr><td><code>RCUTILS_LOGGING_USE_STDOUT</code>, <code>RCUTILS_LOGGING_BUFFERED_STREAM</code></td><td>Not read: one console sink per board</td></tr>
+<tr><td><code>ROS_DISABLE_LOANED_MESSAGES</code></td><td>Not read (<code>0</code>, the stock default, says nothing)</td></tr>
+<tr><td><code>ZENOH_ROUTER_CONFIG_URI</code></td><td>Not read: a router variable, and nano-ros ships no router</td></tr>
+<tr><td><code>ROS_SECURITY_KEYSTORE</code>, <code>ROS_SECURITY_ENCLAVE_OVERRIDE</code>, <code>ROS_SECURITY_STRATEGY</code>, <code>ROS_SECURITY_ENABLE</code></td><td>Not read: nano-ros has no SROS2</td></tr>
+<tr><td><code>ROS_SECURITY_ENABLE=true</code> with <code>ROS_SECURITY_STRATEGY=Enforce</code></td><td>Refused: the process stops before its session opens (Rust panics in <code>resolve_hosted</code>, <code>nros::init</code> returns <code>InitError::EnvRefused</code>, C / C++ init returns an error), naming the variable and what to do, rather than run unsecured while security is enforced</td></tr>
+</tbody>
+</table>
+</div>
+<p>A variable that is set and not read gets one line, once per process however
+many sessions it opens, on logger <code>nros.env</code>:
+<code>ROS_LOCALHOST_ONLY is set, but nano-ros does not read it: Discovery scope is the middleware file's (rmw_config).</code>
+A value that is stock ROS 2’s own default changes nothing there either and
+gets no line, so a sourced ROS 2 Humble shell (<code>ROS_LOCALHOST_ONLY=0</code>)
+prints nothing.</p>
 <h3 id="tls-notes"><a class="header" href="#tls-notes">TLS Notes</a></h3>
 <ul>
-<li><strong>POSIX</strong>: requires <code>libmbedtls-dev</code> (install it with your host’s package manager). File-path and base64 cert loading are both supported.</li>
-<li><strong>Bare-metal</strong>: only a base64 certificate is supported (no filesystem). The certificate is embedded at build time.</li>
+<li><strong>POSIX</strong>: requires <code>libmbedtls-dev</code> (install it with your host’s package manager). File-path and base64 cert loading are both supported, as <code>transport/link/tls/*</code> keys of the session file or of <code>ZENOH_CONFIG_OVERRIDE</code>.</li>
+<li><strong>Bare-metal</strong>: only the base64 certificate is supported (no filesystem), stated in the image’s session file and embedded at build time.</li>
 <li>The <code>link-tls</code> Cargo feature must be enabled on both the example and the <code>nros</code> crate.</li>
 </ul>
 <h2 id="build-time-configuration"><a class="header" href="#build-time-configuration">Build-Time Configuration</a></h2>
