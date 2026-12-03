@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-92dc9b7b.js";
+            window.path_to_searchindex_js = "searchindex-d6c922a2.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-8306af1e.js"></script>
@@ -12976,6 +12976,35 @@ hand-written direct-mode image whose peak you measured.</p>
 </ol>
 <p>Moving from ethernet to a serial link is the largest saving. The measured
 sizes are in <a href="#measured-footprint">Build outputs</a>.</p>
+<h3 id="size-the-heap-on-zephyr"><a class="header" href="#size-the-heap-on-zephyr">Size the heap on Zephyr</a></h3>
+<p>On every Zephyr board with no MMU and no <code>USERSPACE</code>, an image that leaves its
+heap size unstated gets the RAM its link leaves free as the nano-ros heap, up to
+4 MiB. The boot console says how much it got. The C talker on the
+<a href="#nucleo-f767zi">Nucleo-F767ZI</a>’s Renode twin, for example, prints:</p>
+<pre><code class="language-text">nros: heap arena 271616 bytes at 0x2003db00 (the rest of RAM; floor 114688)
+</code></pre>
+<p>The floor is the least the image needs, from what it declares. The build
+checks it twice:</p>
+<ul>
+<li><strong>At link:</strong> <code>the RAM this image leaves free is below its heap floor of N bytes</code>. The board has less free RAM than the image needs. Lower the
+image’s statics, or state a heap that fits (below).</li>
+<li><strong>After link:</strong> <code>the heap is the RAM above this image ... which the heap would overwrite</code>. Something was placed in the RAM above the image, such
+as a <code>noinit</code> block. Move it below <code>_end</code>, or state a heap.</li>
+</ul>
+<p>Once the talker runs, the console prints the peak:</p>
+<pre><code class="language-text">nros: heap peak 27992 of 272128 bytes (244136 free at the peak) - the arena is the rest of RAM; free statics to grow it
+</code></pre>
+<p>Its total is the arena plus zenoh’s 512-byte slab.</p>
+<p>State a size only when you need a fixed arena: when the link refuses the
+floor and the peak you measured fits in what the board has, or when the RAM
+above the image is spoken for:</p>
+<pre><code class="language-toml">[image.zephyr.knobs.memory]
+heap_bytes = 65536
+</code></pre>
+<p>A stated size gets exactly that arena. One below what the image’s own
+parameter and lifecycle services allocate is refused when you configure,
+with the number they need. native_sim always has a fixed arena; see
+<a href="#zephyr-native_sim">Zephyr native_sim</a>.</p>
 <h2 id="example-14"><a class="header" href="#example-14">Example</a></h2>
 <p>A bare-metal image on a lab network, with its own router and a log ceiling:</p>
 <pre><code class="language-toml"># src/sensor_bringup/system.toml
@@ -13033,6 +13062,10 @@ the locator. The message names the new spelling.</li>
 <li><strong>A board network file is refused.</strong> The board’s network belongs to the
 host OS (<code>linux</code>, <code>freertos-posix</code>, <code>threadx-linux</code>), or the board declares
 no interfaces. Zephyr boards take their address from Kconfig.</li>
+<li><strong><code>the RAM this image leaves free is below its heap floor</code>.</strong> A Zephyr
+board has less RAM after the image’s statics than the image’s heap needs.
+Lower the statics, or state a <code>heap_bytes</code> that fits; see
+<a href="#size-the-heap-on-zephyr">Size the heap on Zephyr</a>.</li>
 <li><strong>An image with a zenoh file is refused.</strong> It also states a <code>locator</code>. With
 a file, the file is the wiring; remove one of the two.</li>
 </ul>
@@ -15434,8 +15467,9 @@ the network coming up, then <a href="#troubleshoot">Troubleshoot</a>.</li>
 </ol>
 <h2 id="reference-7"><a class="header" href="#reference-7">Reference</a></h2>
 <ul>
+<li><a href="#size-the-heap-on-zephyr">Heap size</a>.</li>
 <li><a href="#mps2-an385-zephyr">The <code>mps2-an385-zephyr</code> board’s support evidence</a>.</li>
-<li>The Zephyr module, its manifest and its Kconfig:
+<li>The Zephyr module, manifest and Kconfig:
 <a href="https://github.com/NEWSLabNTU/nano-ros/tree/main/zephyr"><code>zephyr/</code></a>.</li>
 <li>Copy-out talkers:
 <a href="https://github.com/NEWSLabNTU/nano-ros/tree/main/examples/zephyr"><code>examples/zephyr/</code></a>.</li>
@@ -24169,6 +24203,20 @@ nros heap arena, with the defaults below. ThreadX’s byte pool is its
 own knob, threadx.byte_pool_bytes. On bare metal (mps2-an385, stm32f4)
 it is the platform crate’s static free-list heap, read at compile time
 (defaults 128 KiB and 32 KiB).</p>
+<p>ON A ZEPHYR TARGET WITH NO MMU, NO USERSPACE AND A NON-POSIX ARCH, an
+image that states no size gets the RAM its link leaves free as the
+arena (NROS_MEMORY_HEAP_REST_OF_RAM), up to 4 MiB. There this value is
+the arena’s FLOOR, not its size: the defaults below become the least
+the image needs, and the link fails with “the RAM this image leaves
+free is below its heap floor” when the board has less. The boot console
+prints <code>nros: heap arena N bytes at 0x... (the rest of RAM; floor F)</code>.
+native_sim, MMU and USERSPACE builds keep a fixed arena of this size.</p>
+<p>State a size (<code>[image.&lt;id&gt;.knobs.memory] heap_bytes</code>, or the board’s
+<code>[knobs.memory] heap_bytes</code>) only when the floor refusal fires and the
+image’s measured peak fits in the free RAM, or when the RAM above the
+image is spoken for. A stated size is a fixed arena again, and a stated
+size below what the image’s own parameter and lifecycle services
+allocate is refused at configure.</p>
 <p>A PARAM_SERVICES image, one whose launch seeds a parameter
 (<code>params.store</code>), and a LIFECYCLE one get more than the default (the
 arms below): those capabilities allocate their services’ buffers from this arena, and nothing sized it
@@ -31521,14 +31569,14 @@ this column is blank, and nothing here is free unless it says so.</p>
 <tr><td><code>NROS_NET_MAX_UDP_SOCKETS</code></td><td style="text-align: right">computed — see <code>packages/drivers/net/nros-smoltcp/build.rs:51</code></td><td><code>packages/drivers/net/nros-smoltcp</code></td><td>sizes <code>UDP_SOCKET_RX_BUFFERS</code> — not priceable at defaults (knob <code>NROS_NET_MAX_UDP_SOCKETS</code> has a computed default); sizes <code>UDP_SOCKET_TX_BUFFERS</code> — not priceable at defaults (knob <code>NROS_NET_MAX_UDP_SOCKETS</code> has a computed default); <strong>pool</strong> <code>nros_smoltcp::bridge::UDP_SOCKET_RX_BUFFERS</code>, <code>nros_smoltcp::bridge::UDP_SOCKET_TX_BUFFERS</code>, <code>nros_smoltcp::bridge::UDP_SOCKET_TABLE</code>: UDP socket count; byte buffers formula-priced, the table’s element is a struct</td></tr>
 <tr><td><code>NROS_NET_SOCKET_TIMEOUT_MS</code></td><td style="text-align: right">computed — see <code>packages/drivers/net/nros-smoltcp/build.rs:60</code></td><td><code>packages/drivers/net/nros-smoltcp</code></td><td><strong>not-a-size</strong>: milliseconds</td></tr>
 <tr><td><code>NROS_PARAMS_EVENTS_DEPTH</code></td><td style="text-align: right">computed — see <code>packages/core/nros-params/build.rs:174</code></td><td><code>packages/core/nros-params</code></td><td><strong>not-a-size</strong>: a QoS history depth handed to the RMW when the <code>/parameter_events</code> publisher is created; what it costs is the backend’s (a reliable DDS writer’s history), not a nano-ros pool</td></tr>
-<tr><td><code>NROS_PARAMS_MAX_ARRAY_LEN</code></td><td style="text-align: right">computed — see <code>packages/tooling/nros-zephyr-build/knobs.toml:1877</code></td><td><code>packages/tooling/nros-zephyr-build</code></td><td><strong>element</strong>: bounds an array parameter value; paid by every <code>ParameterValue</code>, i.e. every slot</td></tr>
-<tr><td><code>NROS_PARAMS_MAX_BYTE_ARRAY_BYTES</code></td><td style="text-align: right">computed — see <code>packages/tooling/nros-zephyr-build/knobs.toml:1903</code></td><td><code>packages/tooling/nros-zephyr-build</code></td><td><strong>element</strong>: bounds a byte-array parameter value; paid by every <code>ParameterValue</code>, i.e. every slot</td></tr>
+<tr><td><code>NROS_PARAMS_MAX_ARRAY_LEN</code></td><td style="text-align: right">computed — see <code>packages/tooling/nros-zephyr-build/knobs.toml:1893</code></td><td><code>packages/tooling/nros-zephyr-build</code></td><td><strong>element</strong>: bounds an array parameter value; paid by every <code>ParameterValue</code>, i.e. every slot</td></tr>
+<tr><td><code>NROS_PARAMS_MAX_BYTE_ARRAY_BYTES</code></td><td style="text-align: right">computed — see <code>packages/tooling/nros-zephyr-build/knobs.toml:1919</code></td><td><code>packages/tooling/nros-zephyr-build</code></td><td><strong>element</strong>: bounds a byte-array parameter value; paid by every <code>ParameterValue</code>, i.e. every slot</td></tr>
 <tr><td><code>NROS_PARAMS_MAX_CONSTRAINTS_BYTES</code></td><td style="text-align: right">computed — see <code>packages/core/nros-params/build.rs:158</code></td><td><code>packages/core/nros-params</code></td><td><strong>element</strong>: bounds a parameter descriptor’s constraints text inside every <code>ParameterStorage</code> slot</td></tr>
 <tr><td><code>NROS_PARAMS_MAX_DESCRIPTION_BYTES</code></td><td style="text-align: right">computed — see <code>packages/core/nros-params/build.rs:132</code></td><td><code>packages/core/nros-params</code></td><td><strong>element</strong>: bounds a parameter descriptor’s description inside every <code>ParameterStorage</code> slot</td></tr>
 <tr><td><code>NROS_PARAMS_MAX_NAME_BYTES</code></td><td style="text-align: right">computed — see <code>packages/core/nros-params/build.rs:67</code></td><td><code>packages/core/nros-params</code></td><td><strong>element</strong>: bounds a parameter NAME inside every parameter-store slot (executor storage or heap, see <code>NROS_PARAMS_MAX_PARAMETERS</code>)</td></tr>
 <tr><td><code>NROS_PARAMS_MAX_PARAMETERS</code></td><td style="text-align: right">computed — see <code>packages/core/nros-params/build.rs:59</code></td><td><code>packages/core/nros-params</code></td><td><strong>executor</strong>: slots of the parameter store. CARVED into the executor’s storage when the build implies a store (<code>NROS_PARAMS_STORE</code> / <code>NROS_CAPABILITY_PARAM_SERVICES</code> / a contract <code>params:</code>), so <code>mem-report</code>’s <code>[executor storage]</code> prices it; otherwise boxed on the heap once per executor that declares</td></tr>
-<tr><td><code>NROS_PARAMS_MAX_STRING_ARRAY_LEN</code></td><td style="text-align: right">computed — see <code>packages/tooling/nros-zephyr-build/knobs.toml:2044</code></td><td><code>packages/tooling/nros-zephyr-build</code></td><td><strong>element</strong>: bounds a string-array parameter value (elements; each a MAX_STRING_VALUE_LEN string); paid by every <code>ParameterValue</code>, i.e. every slot</td></tr>
-<tr><td><code>NROS_PARAMS_MAX_STRING_VALUE_BYTES</code></td><td style="text-align: right">computed — see <code>packages/tooling/nros-zephyr-build/knobs.toml:2073</code></td><td><code>packages/tooling/nros-zephyr-build</code></td><td><strong>element</strong>: bounds a string parameter VALUE — <code>ParameterValue</code> is sized by its largest variant, so this is paid by every slot</td></tr>
+<tr><td><code>NROS_PARAMS_MAX_STRING_ARRAY_LEN</code></td><td style="text-align: right">computed — see <code>packages/tooling/nros-zephyr-build/knobs.toml:2060</code></td><td><code>packages/tooling/nros-zephyr-build</code></td><td><strong>element</strong>: bounds a string-array parameter value (elements; each a MAX_STRING_VALUE_LEN string); paid by every <code>ParameterValue</code>, i.e. every slot</td></tr>
+<tr><td><code>NROS_PARAMS_MAX_STRING_VALUE_BYTES</code></td><td style="text-align: right">computed — see <code>packages/tooling/nros-zephyr-build/knobs.toml:2089</code></td><td><code>packages/tooling/nros-zephyr-build</code></td><td><strong>element</strong>: bounds a string parameter VALUE — <code>ParameterValue</code> is sized by its largest variant, so this is paid by every slot</td></tr>
 <tr><td><code>NROS_PARAMS_SERVICE_INBOX_BYTES</code></td><td style="text-align: right">0</td><td><code>packages/rmw/xrce</code></td><td><strong>pool</strong> <code>nros_node::parameter_services::PARAM_INBOX</code>: slot bytes of the parameter-service inbox ring (<code>CallerInboxStorage</code> element)</td></tr>
 <tr><td><code>NROS_PARAMS_SERVICE_INBOX_DEPTH</code></td><td style="text-align: right">1</td><td><code>packages/core/nros-node</code></td><td><strong>pool</strong> <code>nros_node::parameter_services::PARAM_INBOX</code>: ring depth of the parameter-service inbox (<code>CallerInboxStorage</code> element)</td></tr>
 <tr><td><code>NROS_PARAMS_STORE</code></td><td style="text-align: right">computed — see <code>packages/core/nros-params/build.rs:332</code></td><td><code>packages/core/nros-params</code></td><td><strong>executor</strong>: a switch: the image builds a parameter store, so the executor’s storage carves <code>NROS_PARAMS_MAX_PARAMETERS</code> slots of it; off, the store costs the backing nothing</td></tr>
@@ -33440,8 +33488,6 @@ board exists. nano-ros needs both. For a Zephyr board, add
 <code>--west-board &lt;board&gt;/&lt;soc&gt;/&lt;variant&gt;</code>; the command then also writes an
 empty <code>prj.conf</code>. Outside a nano-ros source tree, <code>--workspace</code> is required
 even with <code>--out-of-tree</code>.</p>
-<p>The scaffold’s last line names a check for nano-ros’s own tree. It does not
-apply to an out-of-tree board.</p>
 </li>
 <li>
 <p>Make the board reachable, and check that nano-ros finds it:</p>
@@ -33498,6 +33544,8 @@ event such as <code>usb:&lt;vid&gt;:&lt;pid&gt;</code>) or <code>run</code>.</li
 <code>semihosting</code>), and for serial its <code>baud</code>, plus the <code>usb</code> id
 <code>nros bench scan</code> matches when the USB bridge is on the board.</li>
 </ul>
+<p>A Zephyr board with no MMU leaves <code>[knobs.memory] heap_bytes</code> out; see
+<a href="#size-the-heap-on-zephyr">Size the heap on Zephyr</a>.</p>
 <p>Rerun <code>nros board info my-board</code> after each edit. An unknown key fails the
 load and names the key, the file and every key that is allowed.</p>
 </li>

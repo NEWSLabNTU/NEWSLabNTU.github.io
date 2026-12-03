@@ -36,7 +36,7 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-92dc9b7b.js";
+            window.path_to_searchindex_js = "../../searchindex-d6c922a2.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-8306af1e.js"></script>
@@ -368,6 +368,35 @@ hand-written direct-mode image whose peak you measured.</p>
 </ol>
 <p>Moving from ethernet to a serial link is the largest saving. The measured
 sizes are in <a href="../../reference/build-outputs.html#measured-footprint">Build outputs</a>.</p>
+<h3 id="size-the-heap-on-zephyr"><a class="header" href="#size-the-heap-on-zephyr">Size the heap on Zephyr</a></h3>
+<p>On every Zephyr board with no MMU and no <code>USERSPACE</code>, an image that leaves its
+heap size unstated gets the RAM its link leaves free as the nano-ros heap, up to
+4 MiB. The boot console says how much it got. The C talker on the
+<a href="../platforms/nucleo-f767zi.html">Nucleo-F767ZI</a>’s Renode twin, for example, prints:</p>
+<pre><code class="language-text">nros: heap arena 271616 bytes at 0x2003db00 (the rest of RAM; floor 114688)
+</code></pre>
+<p>The floor is the least the image needs, from what it declares. The build
+checks it twice:</p>
+<ul>
+<li><strong>At link:</strong> <code>the RAM this image leaves free is below its heap floor of N bytes</code>. The board has less free RAM than the image needs. Lower the
+image’s statics, or state a heap that fits (below).</li>
+<li><strong>After link:</strong> <code>the heap is the RAM above this image ... which the heap would overwrite</code>. Something was placed in the RAM above the image, such
+as a <code>noinit</code> block. Move it below <code>_end</code>, or state a heap.</li>
+</ul>
+<p>Once the talker runs, the console prints the peak:</p>
+<pre><code class="language-text">nros: heap peak 27992 of 272128 bytes (244136 free at the peak) - the arena is the rest of RAM; free statics to grow it
+</code></pre>
+<p>Its total is the arena plus zenoh’s 512-byte slab.</p>
+<p>State a size only when you need a fixed arena: when the link refuses the
+floor and the peak you measured fits in what the board has, or when the RAM
+above the image is spoken for:</p>
+<pre><code class="language-toml">[image.zephyr.knobs.memory]
+heap_bytes = 65536
+</code></pre>
+<p>A stated size gets exactly that arena. One below what the image’s own
+parameter and lifecycle services allocate is refused when you configure,
+with the number they need. native_sim always has a fixed arena; see
+<a href="../platforms/zephyr-native-sim.html">Zephyr native_sim</a>.</p>
 <h2 id="example"><a class="header" href="#example">Example</a></h2>
 <p>A bare-metal image on a lab network, with its own router and a log ceiling:</p>
 <pre><code class="language-toml"># src/sensor_bringup/system.toml
@@ -425,6 +454,10 @@ the locator. The message names the new spelling.</li>
 <li><strong>A board network file is refused.</strong> The board’s network belongs to the
 host OS (<code>linux</code>, <code>freertos-posix</code>, <code>threadx-linux</code>), or the board declares
 no interfaces. Zephyr boards take their address from Kconfig.</li>
+<li><strong><code>the RAM this image leaves free is below its heap floor</code>.</strong> A Zephyr
+board has less RAM after the image’s statics than the image’s heap needs.
+Lower the statics, or state a <code>heap_bytes</code> that fits; see
+<a href="#size-the-heap-on-zephyr">Size the heap on Zephyr</a>.</li>
 <li><strong>An image with a zenoh file is refused.</strong> It also states a <code>locator</code>. With
 a file, the file is the wiring; remove one of the two.</li>
 </ul>
