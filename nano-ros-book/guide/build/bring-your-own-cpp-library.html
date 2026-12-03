@@ -36,7 +36,7 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-3238a45e.js";
+            window.path_to_searchindex_js = "../../searchindex-6609c1c6.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-8306af1e.js"></script>
@@ -419,15 +419,32 @@ copies, goes in that image’s <code>[image.&lt;id&gt;.build] cmake_args</code>;
 reads only the <code>[image_defaults.build]</code> one.</p>
 <h2 id="what-hosted-c-costs"><a class="header" href="#what-hosted-c-costs">What hosted C++ costs</a></h2>
 <blockquote>
-<p><strong>Warning:</strong> hosted C++ can bring libstdc++’s heap and exception machinery
-into the image. A <code>std::vector</code>, a dynamic-size Eigen matrix or a
-<code>std::string</code> allocates through <code>operator new</code>, from the package’s own
-code rather than through the platform’s allocator. An image with a package
-that calls <code>nano_ros_hosted_cxx()</code> cannot claim to be free of allocation:
-<code>nros image check &lt;image&gt; --no-alloc</code> reads the built image and reports
-<code>operator new</code> in its <code>cxx-operator-new</code> family. Fixed-size Eigen types, as
-in the talker above, keep their storage inline.</p>
+<p><strong>Warning:</strong> hosted C++ lets a package allocate behind the platform’s
+back. A <code>std::vector</code> or a <code>std::string</code> allocates through <code>operator new</code>,
+and a dynamic-size Eigen matrix such as <code>Eigen::VectorXf</code> calls the C
+library’s <code>malloc</code> itself. Neither goes through the platform’s allocator,
+whose pool the image was sized for. Fixed-size Eigen types, as in the
+talker above, keep their storage inline.</p>
 </blockquote>
+<p>Check what your package’s own code allocates with:</p>
+<pre><code class="language-bash probe=160 probe-run=120 probe-exit=0 track=installed variant=own-library">nros image check --no-alloc --tier unified --package eigen_node
+</code></pre>
+<pre><code class="language-text probe-expect=160">OK: every allocator reference comes from the platform backend.
+</code></pre>
+<p><code>--tier unified</code> allows allocation through the platform and reports every
+other allocator call, with the object that makes it. <code>--package</code> reads only
+that package’s objects, so a finding is in code you wrote. With an
+<code>Eigen::VectorXf</code> in <code>on_tick</code>, the same command fails and names it:</p>
+<pre><code class="language-text">FAIL: 4 allocator reference(s) bypass `nros_platform_alloc`:
+
+  …/pkg/eigen_node/CMakeFiles/eigen_node_eigen_node_component.dir/src/Talker.cpp.obj
+    c-heap              free
+    c-heap              malloc
+</code></pre>
+<p>The check exits 1 on a finding, so a CI job can hold the package to it.
+Without <code>--tier unified</code> it holds the whole image to no allocation at all,
+which a FreeRTOS image never meets: its platform allocates from the
+FreeRTOS heap by design.</p>
 <p>The FreeRTOS toolchain still compiles with <code>-fno-exceptions</code> and <code>-fno-rtti</code>,
 so a library that throws must be built with its no-exceptions option.</p>
 <h2 id="if-it-doesnt-work"><a class="header" href="#if-it-doesnt-work">If it doesn’t work</a></h2>
