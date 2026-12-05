@@ -1,5 +1,9 @@
 var NAVTREEINDEX8 =
 {
+"structrclcpp__action_1_1SendGoalOptions.html":[14,0,1,4],
+"structrclcpp__action_1_1SendGoalOptions.html#a429f4dd524c26020ae65994cbb86ddd6":[13,0,1,4,0],
+"structrclcpp__action_1_1SendGoalOptions.html#a429f4dd524c26020ae65994cbb86ddd6":[14,0,1,4,0],
+"structrclcpp__action_1_1SendGoalOptions.html#a64882edfe0e104e39564bad47b079a02":[13,0,1,4,3],
 "structrclcpp__action_1_1SendGoalOptions.html#a64882edfe0e104e39564bad47b079a02":[14,0,1,4,3],
 "structrclcpp__action_1_1SendGoalOptions.html#a6cca7a9aadc8a1bfa8dc3b06241c983e":[13,0,1,4,2],
 "structrclcpp__action_1_1SendGoalOptions.html#a6cca7a9aadc8a1bfa8dc3b06241c983e":[14,0,1,4,2],

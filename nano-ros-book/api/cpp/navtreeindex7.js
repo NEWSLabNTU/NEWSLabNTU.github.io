@@ -1,5 +1,9 @@
 var NAVTREEINDEX7 =
 {
+"structrclcpp_1_1QoSInitialization.html#af2be52303374c3c0bbe2df4ff3488d82":[14,0,0,30,3],
+"structrclcpp_1_1Span.html":[13,0,0,40],
+"structrclcpp_1_1Span.html":[14,0,0,39],
+"structrclcpp_1_1Span.html#a012783d64b9facf6b251894fdaf59216":[13,0,0,40,1],
 "structrclcpp_1_1Span.html#a012783d64b9facf6b251894fdaf59216":[14,0,0,39,1],
 "structrclcpp_1_1Span.html#a02a4596f85a233e19c39061b2f6a1c40":[13,0,0,40,2],
 "structrclcpp_1_1Span.html#a02a4596f85a233e19c39061b2f6a1c40":[14,0,0,39,2],
@@ -245,9 +249,5 @@ var NAVTREEINDEX7 =
 "structrclcpp__action_1_1GoalUUID.html#ae277a137405e8de7d72c6287d5154f4d":[14,0,1,3,1],
 "structrclcpp__action_1_1GoalUUID.html#ae874dfb9c98dd1166d646febc0be6d04":[13,0,1,3,6],
 "structrclcpp__action_1_1GoalUUID.html#ae874dfb9c98dd1166d646febc0be6d04":[14,0,1,3,6],
-"structrclcpp__action_1_1SendGoalOptions.html":[13,0,1,4],
-"structrclcpp__action_1_1SendGoalOptions.html":[14,0,1,4],
-"structrclcpp__action_1_1SendGoalOptions.html#a429f4dd524c26020ae65994cbb86ddd6":[13,0,1,4,0],
-"structrclcpp__action_1_1SendGoalOptions.html#a429f4dd524c26020ae65994cbb86ddd6":[14,0,1,4,0],
-"structrclcpp__action_1_1SendGoalOptions.html#a64882edfe0e104e39564bad47b079a02":[13,0,1,4,3]
+"structrclcpp__action_1_1SendGoalOptions.html":[13,0,1,4]
 };

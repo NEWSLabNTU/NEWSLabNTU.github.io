@@ -30,6 +30,8 @@ var classrclcpp_1_1Node =
     [ "create_client", "classrclcpp_1_1Node.html#a64a37a3dda337dcf97febc2254481c0e", null ],
     [ "create_client", "classrclcpp_1_1Node.html#aab49f73fbc3b787ef20341dc1c467f94", null ],
     [ "create_client", "classrclcpp_1_1Node.html#a5ebd102bbb9a6cb891aec992a215d28d", null ],
+    [ "create_client", "classrclcpp_1_1Node.html#a443f13bcb5c1238c385917bf5d6b2d48", null ],
+    [ "create_client", "classrclcpp_1_1Node.html#ab9a4d403071d1a2421a5f3609a5b1727", null ],
     [ "create_client", "classrclcpp_1_1Node.html#a8f0f052e30206dc4e4798dac10361cc1", null ],
     [ "create_client", "classrclcpp_1_1Node.html#a0b151859b4f9fdf9f6af073f7eb137ad", null ],
     [ "create_client", "classrclcpp_1_1Node.html#afeb8873b3012612b3f3a4c8a1e65d9c1", null ],
