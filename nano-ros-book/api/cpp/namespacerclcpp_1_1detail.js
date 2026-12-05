@@ -50,6 +50,7 @@ var namespacerclcpp_1_1detail =
     [ "as_node_ref", "namespacerclcpp_1_1detail.html#aa20a28ca91e9daf75f05c1600a4b33b5", null ],
     [ "as_node_ref", "namespacerclcpp_1_1detail.html#a9f02268296f2ddac019d012fef47fd1b", null ],
     [ "check_node_on_executor", "namespacerclcpp_1_1detail.html#a0285c27cc63286918e6920572076d631", null ],
+    [ "component_handle_scope", "namespacerclcpp_1_1detail.html#a54a33cce43e1d591f20a90ef0efe73f8", null ],
     [ "create_subscription_dispatch", "namespacerclcpp_1_1detail.html#a294d2527974863e8973d99598b11cf0c", null ],
     [ "create_subscription_dispatch", "namespacerclcpp_1_1detail.html#a978c1675eccf1033a9e25b803d8eb7f1", null ],
     [ "declared_durability_spelling", "namespacerclcpp_1_1detail.html#a93bd20a970dd04015065344686b52993", null ],

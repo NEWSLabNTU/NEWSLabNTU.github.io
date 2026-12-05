@@ -12,6 +12,7 @@ var node_8hpp =
     [ "rclcpp::node_interfaces::NodeLoggingInterface", "namespacerclcpp_1_1node__interfaces.html#a08d2228816f57d3814305915819ab4d6", null ],
     [ "rclcpp::node_interfaces::NodeWaitablesInterface", "namespacerclcpp_1_1node__interfaces.html#ad95231270b028fc312284d5fc5fe0ddb", null ],
     [ "rclcpp::detail::apply_ros_args", "namespacerclcpp_1_1detail.html#a765d3ddbb842bdea190c4941d79cc38f", null ],
+    [ "rclcpp::detail::component_handle_scope", "namespacerclcpp_1_1detail.html#a54a33cce43e1d591f20a90ef0efe73f8", null ],
     [ "rclcpp::create_node", "namespacerclcpp.html#a5472a8296602de77f462a53771333a6c", null ],
     [ "rclcpp::create_node_on", "namespacerclcpp.html#aa6f62fa422e2e4456a539b71ccb2971d", null ],
     [ "rclcpp::detail::declared_durability_spelling", "namespacerclcpp_1_1detail.html#a93bd20a970dd04015065344686b52993", null ],
