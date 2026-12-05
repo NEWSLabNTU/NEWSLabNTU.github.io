@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a9647a3a.js";
+            window.path_to_searchindex_js = "../searchindex-a182c341.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-57725ad4.js"></script>
@@ -232,6 +232,45 @@ export NROS_ZEPHYR_WORKSPACE=/path/to/zephyr-workspace
 # Verify west is available
 west --version
 </code></pre>
+<h2 id="gate-store-pins-refused-or-store-pins-warning"><a class="header" href="#gate-store-pins-refused-or-store-pins-warning">Gate: <code>store-pins: REFUSED</code> or <code>store-pins: WARNING</code></a></h2>
+<p><strong>Symptom</strong>: <code>just ci gate</code> or <code>just ci quick</code> stops before running any lane:</p>
+<pre><code>store-pins: REFUSED — 1 required tool(s) are in the store (/home/you/.nros/store) but not at this checkout's pin:
+    xrce-agent       pin 1.2.0 absent (present: 1.1.0) -&gt; nros setup --tool xrce-agent
+</code></pre>
+<p>or goes on after a warning:</p>
+<pre><code>store-pins: WARNING — 1 opt-in tool(s) are in the store (...) but not at this checkout's pin, so they are OFF PATH for this run:
+    sccache          pin 0.9.0 absent (present: 0.8.0) -&gt; nros setup --tool sccache
+</code></pre>
+<p><strong>Cause</strong>: <code>activate.sh</code> puts a store tool on <code>PATH</code> only at the version this
+checkout’s <code>nros-sdk-index.toml</code> pins. The store has the tool, but at another
+version, usually because a sibling checkout or an older checkout provisioned
+it. A required tool missing from <code>PATH</code> would make the gate’s verdict about a
+different toolchain, so the gate refuses. An opt-in tool (sccache) only costs
+speed: without it every compile is uncached.</p>
+<p><strong>Solution</strong>: run the command each line names, then re-run the gate:</p>
+<pre><code class="language-bash">nros setup --tool xrce-agent
+</code></pre>
+<p><code>bash scripts/check/check-store-pins.sh --live</code> repeats the check alone.</p>
+<h2 id="gate-the-gate-host-share-line-and-a-gate-on-a-busy-host"><a class="header" href="#gate-the-gate-host-share-line-and-a-gate-on-a-busy-host">Gate: the <code>gate host share</code> line, and a gate on a busy host</a></h2>
+<p><strong>What it prints</strong>: every gate’s first lines say how much of the host it took:</p>
+<pre><code>gate host share: nproc 80, load1 22.9 at gate start -&gt; NROS_GATE_TOKENS=57, NROS_GATE_JOBS=57 (free CPUs, floor 20; ...)
+</code></pre>
+<p>The gate sizes its build-token pool and its nextest job count from the CPUs
+nothing else is using: <code>nproc</code> minus the 1-minute load, never below a floor of
+a quarter of the CPUs (at least 4). It measures once, at gate start, and every
+lane inherits the numbers.</p>
+<p><strong>On a busy host</strong> (load above half the CPUs) it adds a warning and the top
+runnable work by user and command name:</p>
+<pre><code>gate host share: WARNING -- this host is already busy (load1 52.0 &gt; 40, half of 80 CPUs). Long lanes may run past their timeout; a red here can be the host's. ...
+</code></pre>
+<p>Treat a red from such a run as no verdict until it reproduces on a quiet host:
+long build lanes can run past their nextest timeout on CPU starvation alone.</p>
+<p><strong>Knobs</strong>:</p>
+<ul>
+<li><code>NROS_GATE_TOKENS</code> / <code>NROS_GATE_JOBS</code>: set both to choose the size yourself;
+the measurement is then skipped.</li>
+<li><code>NROS_GATE_MAX_LOAD=&lt;n&gt;</code>: refuse to start (exit 3, <code>gate host share: REFUSED</code>) when the 1-minute load is above <code>&lt;n&gt;</code>. Off by default.</li>
+</ul>
 
                     </main>
 
