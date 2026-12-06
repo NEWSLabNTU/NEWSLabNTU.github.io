@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-10032da1.js";
+            window.path_to_searchindex_js = "searchindex-8fdbcb81.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-fae522c3.js"></script>
@@ -9775,6 +9775,13 @@ binary.</li>
 <li><strong><code>nros run: something that is not a zenoh router listens on tcp/127.0.0.1:7447</code>.</strong> Another program holds the port. Free it, name your
 own router with <code>--router tcp/&lt;address&gt;:&lt;port&gt;</code>, or start none with
 <code>--router none</code>. A zenoh router already on the port needs nothing: <code>nros run</code> reuses it and says so.</li>
+<li><strong>The run sees topics from another program’s nodes.</strong> <code>nros run</code> reused a
+router that was already on the port. Pass <code>--router own</code>: the run then
+starts a router of its own on a free port and never reuses one. A host
+image is told that router’s address in <code>NROS_LOCATOR</code>, and QEMU’s user
+network forwards an emulator’s locator to it. An XRCE or serial link cannot
+be served this way, and <code>nros run</code> refuses it with the reason. <code>nros test</code>
+uses <code>--router own</code> for every test.</li>
 <li><strong>The board boots but nothing arrives.</strong> Check the locator with
 <code>--dry-run</code>. <code>10.0.2.2</code> means the host only from inside QEMU’s user
 network; a board on a real network needs the router host’s real address.
@@ -13454,7 +13461,6 @@ specific release, a whole workspace, pinning a project, and building with
 no network.</p>
 <p>A release carries everything a project needs: the <code>nros</code> CLI, and the library
 as source in its <em>SDK root</em>, which <code>nros build</code> compiles into your project.
-There is no prebuilt library, no system-wide install and no nano-ros clone.
 Its <code>nros-sdk-index.toml</code> pins every toolchain and SDK version <code>nros setup</code>
 provisions, so pinning nano-ros is pinning a release.</p>
 <h2 id="before-you-start-19"><a class="header" href="#before-you-start-19">Before you start</a></h2>
@@ -13596,6 +13602,10 @@ updates the store:</p>
 nros pin &lt;newer&gt;
 nros setup &lt;board&gt;
 nros build
+</code></pre>
+<p><code>nros version</code>, run in the project, names an installed newer release:</p>
+<pre><code class="language-text">nros 0.6.0-nros10 (this project's pin, nros-toolchain.toml)
+newer installed: 0.6.0-nros12; adopt it with `nros pin 0.6.0-nros12`
 </code></pre>
 <p>Take the toolchain versions the release pinned: its cross compilers, the
 Cyclone DDS ROS ships and its zenoh-pico are chosen together.</p>
@@ -19343,14 +19353,29 @@ failure names the board, and <code>nros bench scan</code> records which port a b
 on.</p>
 <p>Tests run one after another, since two can need the same port, router or
 emulator network.</p>
-<h2 id="a-test-shares-the-router"><a class="header" href="#a-test-shares-the-router">A test shares the router</a></h2>
-<p>A test on the host or in an emulator uses the router at the image’s
-locator, <code>tcp/127.0.0.1:7447</code> for a scaffolded image, as <code>nros run</code> does. It
-starts one there, or joins the one already listening, and then says it is
-reusing it. So a test run beside your own <code>zenohd</code> joins your graph: your
-nodes see the test’s topics, and a test can pass on a line another process
-caused. Two <code>nros test</code> runs on one host share one router the same way. Stop
-your own router before you run the tests, and run one <code>nros test</code> at a time.</p>
+<h2 id="each-test-gets-a-router-of-its-own"><a class="header" href="#each-test-gets-a-router-of-its-own">Each test gets a router of its own</a></h2>
+<p>A test never joins a zenoh router it did not start. For each test, <code>nros test</code>
+starts one on a free loopback port and stops it when the test ends:</p>
+<ul>
+<li>A host process is told the router’s address in <code>NROS_LOCATOR</code>.</li>
+<li>An emulator still dials the address its image was built with. QEMU’s user
+network forwards that address to the test’s own router.</li>
+</ul>
+<p>So your own <code>zenohd</code> can keep running on <code>7447</code> during a test run, and two
+<code>nros test</code> runs on one host do not see each other’s topics.</p>
+<p>Some links cannot be isolated this way: an XRCE agent or a serial link, a
+real board, an emulator with no user network to forward, or an image that
+also reaches the host for something other than its router. Such a test uses
+the router at the image’s locator, as <code>nros run</code> does, and its line and the
+summary say so:</p>
+<pre><code class="language-text">PASS  xrce_talker_bringup:linux        host                3.4 s
+      NOT isolated: the image's link is an XRCE agent's, and `own` starts a zenoh router only
+</code></pre>
+<p>A test that is NOT isolated can pass on a line another process caused. Stop
+your own router before you run it.</p>
+<p><code>nros run --router own</code> asks for the same router by hand. Where <code>nros test</code>
+falls back and says NOT isolated, <code>nros run</code> refuses instead and names the
+reason.</p>
 <style>
 .nros-level-badge { display: inline-block; margin: 0 0 1em; padding: 0.15em 0.7em;
   border: 1px solid var(--table-border-color); border-radius: 999px;
@@ -33922,8 +33947,7 @@ what the board lowers to, and a <code>package.xml</code> whose
 <code>&lt;nano_ros_provides kind="board" name="my-board"/&gt;</code> announces that the
 board exists. nano-ros needs both. For a Zephyr board, add
 <code>--west-board &lt;board&gt;/&lt;soc&gt;/&lt;variant&gt;</code>; the command then also writes an
-empty <code>prj.conf</code>. Outside a nano-ros source tree, <code>--workspace</code> is required
-even with <code>--out-of-tree</code>.</p>
+empty <code>prj.conf</code>.</p>
 </li>
 <li>
 <p>Make the board reachable, and check that nano-ros finds it:</p>
@@ -33980,6 +34004,11 @@ event such as <code>usb:&lt;vid&gt;:&lt;pid&gt;</code>) or <code>run</code>.</li
 <code>semihosting</code>), and for serial its <code>baud</code>, plus the <code>usb</code> id
 <code>nros bench scan</code> matches when the USB bridge is on the board.</li>
 </ul>
+<p>A board nano-ros does not ship has no row in its SDK index, so name the
+index packages <code>nros setup my-board</code> installs for it:</p>
+<pre><code class="language-toml">[board.provisioning]
+tools = ["freertos-kernel", "lwip"]
+</code></pre>
 <p>A Zephyr board with no MMU leaves <code>[knobs.memory] heap_bytes</code> out; see
 <a href="#size-the-heap-on-zephyr">Size the heap on Zephyr</a>.</p>
 <p>Rerun <code>nros board info my-board</code> after each edit. An unknown key fails the
@@ -34029,8 +34058,9 @@ comes from nano-ros’s Zephyr module, which <code>nros build</code> passes for 
 <code>ZEPHYR_EXTRA_MODULES="$(nros locate nano-ros)"</code>.</p>
 </li>
 <li>
-<p>Build and run an image on the board:</p>
-<pre><code class="language-sh">nros new sensor_ws --board my-board --template talker
+<p>Provision the board, then build and run an image on it:</p>
+<pre><code class="language-sh">nros setup my-board
+nros new sensor_ws --board my-board --template talker
 cd sensor_ws
 nros run sensor_node
 </code></pre>
@@ -34041,8 +34071,7 @@ talker against a stock ROS 2 peer, as in
 </ol>
 <h2 id="example-25"><a class="header" href="#example-25">Example</a></h2>
 <p>An STM32F429 with Ethernet, on bare metal, kept in its own repository. No
-nano-ros lane boots this chip, so its verification is yours: the board stays
-out of tree, and you upgrade nano-ros when you choose.</p>
+nano-ros lane boots this chip, so verifying it is yours.</p>
 <pre><code class="language-tree">my-stm32f4-board/
   Cargo.toml        # depends on nros and the bare-metal platform
   nros-board.toml   # the descriptor
@@ -34099,19 +34128,17 @@ others when those fields change:</p>
     pub phy_addr: u8,
 }
 <span class="boring">}</span></code></pre>
-<p>The cost of this board is the network driver. On an RTOS board, the RTOS
-brings up the NIC and nano-ros asks it for a socket. Here nothing does,
-so the MAC driver is part of your board: budget for it first.</p>
+<p>The cost of this board is the network driver: no RTOS brings up the NIC, so
+the MAC driver is part of your board. Budget for it first.</p>
 <h2 id="get-your-board-into-this-book"><a class="header" href="#get-your-board-into-this-book">Get your board into this book</a></h2>
-<p>A board kept out of tree needs nothing more: it runs from its descriptor,
-with no support status, since nano-ros holds no evidence for it.</p>
-<p>For nano-ros to carry a status for your board, contribute the board package
-and the commands that build, flash and run it, by an issue or a pull request
-on GitHub. The maintainers add the board’s row to the board-support registry:
-where its image runs (nowhere, the host, an emulator or hardware)
-and how often. The status word on <a href="#supported-boards">Supported boards</a>
-is derived from those facts and never typed. A board gets a page in this book
-only with an emulator twin or a probe track that replays its chapter;
+<p>A board kept out of tree runs from its descriptor and needs nothing more. It
+has no support status, since nano-ros holds no evidence for it.</p>
+<p>For a status, contribute the board package and the commands that build,
+flash and run it, by an issue or a pull request on GitHub. The maintainers
+then add the board’s row to the board-support registry, and
+<a href="#supported-boards">Supported boards</a> derives its status
+word from that row. A board gets a page in this book only with an emulator
+twin or a probe track that replays its chapter;
 <a href="#board-support-levels">Board support levels</a> explains each
 word.</p>
 <h2 id="declaring-knobs-in-your-own-package"><a class="header" href="#declaring-knobs-in-your-own-package">Declaring knobs in your own package</a></h2>
@@ -34125,6 +34152,9 @@ descriptor’s <code>names</code>, canonical first. <code>nros board new</code> 
 <li><strong><code>no board named my-board</code>.</strong> <code>NROS_EXTRA_BOARD_PATH</code> is unset in this
 shell, or names the package directory itself instead of the directory that
 holds it.</li>
+<li><strong><code>board `my-board` builds no image</code>, from <code>nros check</code>.</strong> The package
+has neither a CMake board module nor a board crate yet; <code>nros board new</code>
+listed both under <code>next:</code>.</li>
 <li><strong>The Zephyr build ignores the board.</strong> <code>nano_ros_use_board()</code> ran after
 <code>find_package(Zephyr)</code>. Zephyr reads <code>BOARD</code> and the fragments during that
 call, so move it above.</li>
