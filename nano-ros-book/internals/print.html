@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-42f3ca1b.js";
+            window.path_to_searchindex_js = "searchindex-0ccd3693.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-57725ad4.js"></script>
@@ -9623,6 +9623,19 @@ while any bytes arrive, so under steady inbound traffic it never returns
 (phase-564 W2). <code>internal.h</code>’s <code>xrce_session_flush</code> / <code>xrce_session_pump</code> are the
 backend’s only two ways to run the session, and both are bounded. The service client (requester) needs <code>uxr_buffer_request_data</code> to
 receive replies, same as subscribers and repliers.</p>
+<p><strong>A sample published before the Agent matches its writer is lost</strong> (issue 2978). The Agent, not
+the client, matches each XRCE DataWriter to the DDS readers, and XRCE has no message that tells
+the client when that has happened (which is also why matched-only publishing is refused on XRCE:
+<code>refuse_matched_only_wire</code> in <code>nros-rmw-xrce-cffi/build.rs</code>). A VOLATILE writer keeps nothing for
+a reader that matches later, so the client is told <code>Ok</code>, the Agent acknowledges every fragment,
+and the reader never receives the sample. Load widens the window. Measured with <code>stress-xrce</code>
+(65,531-byte samples, one Agent per run, 4-core host): with 500 ms between creating the publisher
+and the first publish, 0 of 80 idle runs lost their samples, but 6 of 32 runs at a 1-minute load
+of 4 to 8 did. With 3 s, 0 of 24 runs did at the same load. A relay trace of a lost run showed
+both samples acknowledged whole and no DATA sent to the listener. This is ordinary DDS VOLATILE
+behaviour, the same as an rclcpp publisher publishing before discovery completes. The bench now
+waits <code>STARTUP_DELAY_MS</code> (default 2000) before its first publish. An application that must not
+lose its first samples needs a handshake with its reader, or TRANSIENT_LOCAL durability.</p>
 <h2 id="probe-only-opaque-sizes"><a class="header" href="#probe-only-opaque-sizes">Probe-only opaque sizes</a></h2>
 <p><code>EXECUTOR_OPAQUE_U64S</code> etc. derive from <code>nros::sizes::EXECUTOR_SIZE</code> via the <code>nros_sizes_build</code>
 rlib probe — no hand-math upper bound. Per-consumer <code>const _: () = assert!(size_of::&lt;Ty&gt;() &lt;= STORAGE_SIZE …)</code> enforces compile-time correctness. Probe=0 only on <code>cargo check --no-default-features</code> (warns + 1-word placeholder; the resulting rlib must not be linked).
