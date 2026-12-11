@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["PolicyVerdict","Role"],"fn":["depth_refused","durability_rank","policy_verdict","reliability_rank"]};
