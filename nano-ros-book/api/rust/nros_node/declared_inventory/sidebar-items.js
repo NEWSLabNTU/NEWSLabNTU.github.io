@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DECLARED_INVENTORY_COMPLETE"],"enum":["Created","EntrySource","InventoryKind"],"fn":["complete","declared_inventory"],"static":["DECLARED_INVENTORY"],"struct":["InventoryEntry","OneOf"]};
