@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["APP_MARKER_FIRST","APP_MARKER_LAST"],"fn":["emit_app_marker","is_app_marker"],"struct":["AppMarkerIdOutOfRange"]};
+window.SIDEBAR_ITEMS = {"constant":["APP_MARKER_FIRST","APP_MARKER_LAST","MARKER_END","MARKER_NAME","MARKER_NAME_LEGACY","MARKER_REGISTER","MARKER_START","MARKER_TAKE","MARKER_TAKE_STAMP_NSEC","MARKER_TAKE_STAMP_SEC","NAME_MAX"],"fn":["emit_app_marker","is_app_marker"],"struct":["AppMarkerIdOutOfRange"]};
