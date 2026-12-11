@@ -1,6 +1,7 @@
 var structnros__rmw__vtable__t =
 [
     [ "borrow_loaned_message", "structnros__rmw__vtable__t.html#af40a2e76c4f9cdd0597fb1603af7e0de", null ],
+    [ "client_mark_runtime_created", "structnros__rmw__vtable__t.html#a49a7dee842277fed50e0897a3968962e", null ],
     [ "client_request_publisher_get_actual_qos", "structnros__rmw__vtable__t.html#a5d42ec7a4d5be0c3264230bfa9f9c957", null ],
     [ "client_response_subscription_get_actual_qos", "structnros__rmw__vtable__t.html#afb410d65bcde87827f295ccfa5fab5fc", null ],
     [ "client_set_on_new_response_callback", "structnros__rmw__vtable__t.html#af0b9540ac2da3f3f9181b76ddb4be28f", null ],
@@ -50,6 +51,7 @@ var structnros__rmw__vtable__t =
     [ "publisher_count_matched_subscriptions", "structnros__rmw__vtable__t.html#a049e0115f82a7a0bad650bd74cb6b845", null ],
     [ "publisher_event_init", "structnros__rmw__vtable__t.html#aca1312260986327f9656d5953b516389", null ],
     [ "publisher_get_actual_qos", "structnros__rmw__vtable__t.html#af7a82bd9d467d037f8ceb87707c9ca9e", null ],
+    [ "publisher_mark_runtime_created", "structnros__rmw__vtable__t.html#a947283fd9655afb9baef506077e2ec91", null ],
     [ "publisher_take_event", "structnros__rmw__vtable__t.html#a67db2d73465e884593ffbd0abd49a551", null ],
     [ "publisher_wait_for_all_acked", "structnros__rmw__vtable__t.html#a5b5174a77fc54fb1ab532dccf465cd90", null ],
     [ "readiness_source", "structnros__rmw__vtable__t.html#ab682b90a4746751e5ebba1123d5f036f", null ],
@@ -57,6 +59,7 @@ var structnros__rmw__vtable__t =
     [ "return_loaned_message_from_subscription", "structnros__rmw__vtable__t.html#a6aa22060a4fe0c6e7af809d41a256530", null ],
     [ "send_request", "structnros__rmw__vtable__t.html#acbbb26de89a189858fa18b9109ecd271", null ],
     [ "send_response", "structnros__rmw__vtable__t.html#a24009613fa1816fe82e153b5bc578e83", null ],
+    [ "service_mark_runtime_created", "structnros__rmw__vtable__t.html#ac1fadd3bc1c68b41e76e2488c2ae1658", null ],
     [ "service_request_subscription_get_actual_qos", "structnros__rmw__vtable__t.html#a81e3e9590ad6d55955a2377259160ce6", null ],
     [ "service_response_publisher_get_actual_qos", "structnros__rmw__vtable__t.html#a4e6796b0293e83e9cd8123ac2bdc56c1", null ],
     [ "service_server_is_available", "structnros__rmw__vtable__t.html#aa3451dca5ca97d597db19491266e698e", null ],
@@ -66,6 +69,7 @@ var structnros__rmw__vtable__t =
     [ "subscription_count_matched_publishers", "structnros__rmw__vtable__t.html#a7053066d84f1beb767dc0283431f510e", null ],
     [ "subscription_event_init", "structnros__rmw__vtable__t.html#a8acc3a39a36c437d1c01edf49a769e30", null ],
     [ "subscription_get_actual_qos", "structnros__rmw__vtable__t.html#aa944ed8c64cbfdb43bc0c585a1dfa9cb", null ],
+    [ "subscription_mark_runtime_created", "structnros__rmw__vtable__t.html#a63a03bdaeebce208d3cbc4a01364b373", null ],
     [ "subscription_set_on_new_message_callback", "structnros__rmw__vtable__t.html#a2aafca432fff81b464fd5af68ff7fe0b", null ],
     [ "subscription_supports_in_place", "structnros__rmw__vtable__t.html#ac7a65a4d49cf82527c3be9ac3e2206b6", null ],
     [ "subscription_take_event", "structnros__rmw__vtable__t.html#aa1dc3cc1029263f1871e9dd202b423d4", null ],
