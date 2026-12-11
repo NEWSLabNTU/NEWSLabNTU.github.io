@@ -36,7 +36,7 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-4571267b.js";
+            window.path_to_searchindex_js = "../../searchindex-6e51aebb.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-094db942.js"></script>
@@ -311,6 +311,50 @@ reapply them.</li>
 <p>The target is a host process: <code>nros run</code> runs the built <code>zephyr.exe</code>, and the
 console is its standard output. A zenoh image’s link is the image’s
 <code>locator</code>, and <code>nros run</code> starts the router the link needs.</p>
+<h2 id="several-programs-in-one-package"><a class="header" href="#several-programs-in-one-package">Several programs in one package</a></h2>
+<p>A package can build several programs
+(<a href="../port/port-a-cpp-node.html#several-programs-in-one-package">Several programs in one package</a>).
+Here <code>my_bringup:zephyr</code> builds the package <code>my_pkg</code>, which adds two:</p>
+<pre><code class="language-cmake">nano_ros_add_executable(talker src/talker.c)
+nano_ros_add_executable(listener src/listener.c)
+</code></pre>
+<p>A Zephyr image is one program with one <code>main</code>, so when the package an image
+builds has two or more programs, <code>nros build</code> makes it a sysbuild build with
+one Zephyr image per program. <code>nros build my_bringup:zephyr</code> ends by
+printing one run line per program:</p>
+<pre><code class="language-text">nros build: next for `my_bringup:zephyr`:
+  run `talker`:
+    nros run my_bringup:zephyr --exec talker
+  run `listener`:
+    nros run my_bringup:zephyr --exec listener
+</code></pre>
+<p><code>nros run</code>, <code>nros flash</code> and <code>nros monitor</code> each act on one of those images:
+name it with <code>--exec</code>, or in the bringup’s launch file as
+<code>&lt;node pkg="my_pkg" exec="listener"&gt;</code>. With several programs and neither,
+they refuse and list the programs:</p>
+<pre><code class="language-text">nros run: image `my_bringup:zephyr`: the owned entry builds 2 programs (`talker`, `listener`), one Zephyr image each, and an image runs one. Name it with `--exec &lt;name&gt;` (`nros run`, `nros flash` and `nros monitor` take it), or in the bringup's launch file as `&lt;node pkg="…" exec="&lt;name&gt;"&gt;`
+</code></pre>
+<p>The images share one sysbuild directory,
+<code>build/zephyr-&lt;rmw&gt;/&lt;bringup&gt;__&lt;image&gt;_west_sysbuild/</code>: the first program’s
+image is named after the package directory (<code>my_pkg/</code>), the others after
+their program (<code>listener/</code>). A package with one program is a plain west
+build, as before.</p>
+<p>Every setting <code>nros build</code> passes reaches every image. To change a Zephyr
+setting for one image only, prefix it with the image’s name after the <code>--</code>
+of <code>nros build</code>, as sysbuild does. The value replaces what that image gets,
+and <code>nros build</code> chooses part of it (the bringup’s <code>os_config</code> files and a
+generated fragment), so start from the current value, which the sysbuild
+cache holds:</p>
+<pre><code class="language-text">grep '_EXTRA_CONF_FILE\|^EXTRA_CONF_FILE' build/zephyr-zenoh/my_bringup__zephyr_west_sysbuild/CMakeCache.txt
+</code></pre>
+<p>For one more Kconfig fragment on <code>listener</code> alone, append yours:</p>
+<pre><code class="language-text">nros build my_bringup:zephyr -- "-Dlistener_EXTRA_CONF_FILE=&lt;the current value&gt;;$PWD/src/my_bringup/listener-extra.conf"
+</code></pre>
+<p>A value you set for one image stays set when you build again without it;
+<code>nros build my_bringup:zephyr -- -Ulistener_EXTRA_CONF_FILE</code> removes it.</p>
+<p>Only <code>nros build</code> builds several programs. A plain <code>west build</code> of the
+package configures one image, so it refuses the second program and says to
+build it with <code>nros build</code>.</p>
 <h2 id="drive-west-yourself"><a class="header" href="#drive-west-yourself">Drive west yourself</a></h2>
 <p>On Zephyr, <code>nros build</code> writes a Zephyr application for the image under
 <code>build/</code>, then runs <code>west build</code> on it from your west workspace with the
@@ -323,7 +367,8 @@ image’s overlays applied (<code>EXTRA_CONF_FILE</code>, <code>EXTRA_DTC_OVERLA
 west’s own flag list, so <code>nros build -- -p always -DMY_OPT=1</code> reaches both.
 Two flags are refused, because the image decides them: <code>-b</code>, which comes
 from the image’s <code>board</code>, and <code>--sysbuild</code>, which comes from a
-<code>sysbuild.conf</code> beside the application.</p>
+<code>sysbuild.conf</code> beside the application or from a package with several
+programs.</p>
 <p><code>nros build</code> finds your Zephyr through <code>--zephyr-workspace &lt;dir&gt;</code>,
 <code>$ZEPHYR_BASE</code> or <code>$NROS_ZEPHYR_WORKSPACE</code> (the starter exported the last),
 in that order. Next it looks for the west workspace your project sits in:
