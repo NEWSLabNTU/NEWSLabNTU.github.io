@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["DECLARED_INVENTORY_COMPLETE"],"enum":["Created","EntrySource","InventoryKind"],"fn":["complete","declared_inventory"],"static":["DECLARED_INVENTORY"],"struct":["InventoryEntry","OneOf"]};
+window.SIDEBAR_ITEMS = {"constant":["DECLARED_INVENTORY_COMPLETE","DECLARED_INVENTORY_LEN"],"enum":["Created","EntrySource","InventoryKind","InventoryRefusal"],"fn":["admit","complete","declared_inventory"],"static":["DECLARED_INVENTORY"],"struct":["InventoryClaim","InventoryEntry","InventoryEntryRef","OneOf"]};
