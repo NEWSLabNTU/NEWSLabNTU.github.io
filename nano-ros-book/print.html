@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-5bbe1201.js";
+            window.path_to_searchindex_js = "searchindex-7c7390bb.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-094db942.js"></script>
@@ -8276,7 +8276,7 @@ before it joined, and a <code>volatile</code> publisher keeps none. ROS 2 would 
 nothing and report an incompatible-QoS event at run time, if anyone listened
 for it. Here both rows are in one file, so the build compares them first and
 names the topic, the field and both endpoints.</p>
-<h2 id="check-two-the-boot-compares-the-contract-with-the-code"><a class="header" href="#check-two-the-boot-compares-the-contract-with-the-code">Check two: the boot compares the contract with the code</a></h2>
+<h2 id="check-two-the-build-compares-the-contract-with-the-code"><a class="header" href="#check-two-the-build-compares-the-contract-with-the-code">Check two: the build compares the contract with the code</a></h2>
 <p>Make the talker offer what the listener asks for, in the contract only.
 Change the publisher’s row:</p>
 <div class="nros-file-caption" data-mode="edit">In <code>src/sensor_node_bringup/system.contract.yaml</code>, change the marked lines</div>
@@ -8287,35 +8287,34 @@ Change the publisher’s row:</p>
 -          durability: volatile
 +          durability: transient_local
 </code></pre>
-<p>The two rows agree now, and the build accepts them. Run it:</p>
-<pre><code class="language-bash probe=2050 probe-run=600 track=installed variant=qemu">nros run
+<p>The two rows agree now, so check one has nothing to say. Run it:</p>
+<pre><code class="language-bash probe=2050 probe-run=600 probe-exit=fail track=installed variant=qemu">nros run
 </code></pre>
-<p>The image builds and boots, then stops on its own. The lines that matter,
-each trimmed of its <code>[WARN] nros:</code> or <code>[ERROR] nros:</code> prefix and the board’s
-clock:</p>
-<pre><code class="language-text probe-expect=2050 variant=qemu">declared QoS: taking durability transient_local on publisher `/chatter`; the call site asked volatile. Change the contract row to keep the call site's.
-declared QoS: subscription `/chatter` registers volatile and the contract declares durability transient_local; taking it would widen what the code narrowed. Fix the contract row or the call site.
-nros run: the target exited with code 1 after …
+<p>The build stops before it compiles the image. The line that matters, with
+the node and the probe row it names in front of it:</p>
+<pre><code class="language-text probe-expect=2050 variant=qemu">asks durability volatile and the contract declares transient_local: taking it would widen what the code narrowed. Fix the contract entry or the call site
 </code></pre>
-<p>When a node creates an endpoint, nano-ros compares the QoS the code passed
-with the contract’s row for it, and the two lines are the two directions of
-that rule:</p>
+<p>Before it builds the image, nano-ros runs each node’s code far enough to
+record every endpoint it creates and the QoS it passes, and compares each
+with the contract’s row for it. The rule has two directions, and this run
+meets both:</p>
 <ul>
 <li><strong>A publisher’s row may strengthen the call site.</strong> The code asked for
 <code>volatile</code>; keeping one sample for a late subscriber costs the image a
 buffer the build already reserved from the row, and every subscriber the
-publisher served before is still served. So the image takes the row’s
-value and warns, naming both.</li>
+publisher served before is still served. So the build accepts it, and the
+image takes the row’s value when it creates the publisher, with a warning
+that names both.</li>
 <li><strong>A subscription’s row may not widen what the call site narrowed.</strong> The
 code subscribed <code>volatile</code>, which is the narrower request; the row claims
 <code>transient_local</code>. Taking the row would hand the callback samples published
 before it joined, which the code never asked for and may not handle. So the
-image refuses to create the subscription, and the boot fails with
-<code>DeclaredQosMismatch</code>.</li>
+build refuses, and names the node, the topic and both values.</li>
 </ul>
 <p>The contract describes the code; it does not replace it. Where they
 disagree, the safe direction is taken with a warning, and the unsafe one is
-refused.</p>
+refused. The image applies the same rule again when it creates each
+endpoint, so an image built some other way cannot get past it either.</p>
 <h2 id="make-the-code-say-it"><a class="header" href="#make-the-code-say-it">Make the code say it</a></h2>
 <p>Change both call sites to <code>transient_local</code>, so the code and the contract
 say the same thing.</p>
@@ -8461,7 +8460,7 @@ and the image reserves one sample per endpoint instead of the default ring.</p>
 <p>Then try the other direction of check two: put the talker’s contract row back
 to <code>volatile</code> while its code keeps <code>transient_local</code>. The build refuses it
 first (check one, since the listener still asks for <code>transient_local</code>); make
-the listener <code>volatile</code> in both places too, and read what the boot says about
+the listener <code>volatile</code> in both places too, and read what the build says about
 a publisher whose row is weaker than its call site.</p>
 <h2 id="if-it-doesnt-work-16"><a class="header" href="#if-it-doesnt-work-16">If it doesn’t work</a></h2>
 <ul>
@@ -8470,13 +8469,14 @@ above. The listener’s row must sit under <code>nodes:</code> with the name
 <code>monitor_node</code>, and <code>/chatter</code> under <code>topics:</code> must list
 <code>monitor_node/chatter</code> in its <code>sub:</code>, so the build knows the two rows
 meet on one topic.</li>
-<li><strong>Step two fails without a <code>declared QoS</code> line:</strong> the build itself failed,
-before the image booted. Read the first <code>error</code> in its output; a C or C++
-bringup refuses a contract where some rows carry <code>params:</code> and others do
-not.</li>
-<li><strong>The last run prints <code>declared QoS</code> errors again:</strong> one call site still
-asks for <code>volatile</code>. Each line names the endpoint (<code>publisher</code> or
-<code>subscription</code>) and its topic.</li>
+<li><strong>Step two fails without the <code>widen what the code narrowed</code> line:</strong> the
+build failed for another reason first. Read the first <code>error</code> in its
+output; a C or C++ bringup refuses a contract where some rows carry
+<code>params:</code> and others do not.</li>
+<li><strong>The last run stops on <code>widen what the code narrowed</code> again:</strong> the
+listener’s call site still asks for <code>volatile</code>. A talker whose call site
+still asks for <code>volatile</code> builds, and its boot prints a <code>declared QoS</code>
+warning naming the publisher and its topic.</li>
 <li><strong>The listener prints nothing in the last run:</strong> in a Rust project,
 <code>on_callback</code> still matches <code>"on_chatter"</code>. The <code>_with_qos</code> subscription
 names its callback after the topic.</li>
@@ -8492,16 +8492,17 @@ applies:</p>
 <tbody>
 <tr><td>build (<code>qos-match</code>)</td><td>a subscription’s row with its publisher’s row</td><td>the subscription may request no more than the publisher offers</td><td>the build refuses and names topic, field and both endpoints</td></tr>
 <tr><td>boot, publisher</td><td>the call site with the row</td><td>the row may strengthen the call site, never weaken it</td><td>stronger: taken, with a warning; weaker: refused</td></tr>
-<tr><td>boot, subscription</td><td>the call site with the row</td><td>the row may not widen what the call site narrowed</td><td>refused (<code>DeclaredQosMismatch</code>)</td></tr>
+<tr><td>build, subscription</td><td>the code’s call site with the row</td><td>the row may not widen what the call site narrowed</td><td>the build refuses and names node, topic and both values</td></tr>
+<tr><td>boot, subscription</td><td>the call site with the row (the same rule, again)</td><td>the row may not widen what the call site narrowed</td><td>refused (<code>DeclaredQosMismatch</code>)</td></tr>
 <tr><td>boot, any endpoint</td><td>the asked depth with the image’s pools</td><td>the image grants what it has</td><td>granted and advertised, with a warning naming the knob</td></tr>
 </tbody>
 </table>
 </div>
 <p>In ROS 2, all of this happens when two endpoints meet on the network, and a
 mismatch is a topic that stays silent. nano-ros states the system in one
-contract, so the comparison between nodes moves to the build, and the
-comparison between the contract and the code happens once, at boot, before
-any message flows. What remains at run time is the same “requested versus
+contract, so the comparison between nodes moves to the build. The comparison
+between the contract and the code happens at the build too, from the
+endpoints the code creates, and again at boot, before any message flows. What remains at run time is the same “requested versus
 offered” check with peers outside the image, such as <code>ros2 topic echo</code>.</p>
 <h2 id="next-24"><a class="header" href="#next-24">Next</a></h2>
 <ul>
