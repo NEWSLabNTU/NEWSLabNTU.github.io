@@ -1,6 +1,7 @@
 var log_8h =
 [
     [ "NROS_LOG_FMT_BUFFER_SIZE", "log_8h.html#aa0f05658353580b0c6ed345bd7d0dc17", null ],
+    [ "RCLC_LOG_AT_", "log_8h.html#a82009cfc4143833f41fc9a353725806a", null ],
     [ "RCLC_LOG_COMPILED_OUT_", "log_8h.html#aa48b2b3204dffb2b1d76bf767f28a754", null ],
     [ "RCLC_LOG_DEBUG", "log_8h.html#a3e70f2ab0d1c3e40deb4a4ab17325d3c", null ],
     [ "RCLC_LOG_DEBUG_THROTTLE", "log_8h.html#ad85507b303469f33be34089a8d1d97be", null ],
@@ -8,8 +9,11 @@ var log_8h =
     [ "RCLC_LOG_ERROR_THROTTLE", "log_8h.html#ab92f14d15b95dd32e93daa1da1c439ae", null ],
     [ "RCLC_LOG_FATAL", "log_8h.html#a6bdde64125ea6b9e88d26d4adb9eb996", null ],
     [ "RCLC_LOG_FATAL_THROTTLE", "log_8h.html#a8cc95c006414e652cbe92baf604b4e75", null ],
+    [ "RCLC_LOG_FMT_", "log_8h.html#a965b70105e9b0733307e2f662f1130c5", null ],
+    [ "RCLC_LOG_FMT_I_", "log_8h.html#ad3ea34f117cd36935dc794a63caf97cb", null ],
     [ "RCLC_LOG_INFO", "log_8h.html#abebd7a7b3dbb5353696a660d98bb6831", null ],
     [ "RCLC_LOG_INFO_THROTTLE", "log_8h.html#a961a9237b308cd11361f67045f422c4d", null ],
+    [ "RCLC_LOG_LE_", "log_8h.html#ab3d1e4a1bb35959f26d6d61bd1c0579c", null ],
     [ "RCLC_LOG_MIN_SEVERITY", "log_8h.html#a3715463de93f7b5dd0dff517513d3108", null ],
     [ "RCLC_LOG_MIN_SEVERITY_DEBUG", "log_8h.html#ad6f003f89e81323cc6323bd52991d9c3", null ],
     [ "RCLC_LOG_MIN_SEVERITY_ERROR", "log_8h.html#ad8c7561c49024afc9b8ee3f50e95295f", null ],
@@ -39,6 +43,7 @@ var log_8h =
     [ "rclc_log_default_logger", "log_8h.html#aa12d82d1fe201ac2d1c7a213cddd567b", null ],
     [ "rclc_log_emit", "log_8h.html#a5771934652e2886de93443a983ebbdd8", null ],
     [ "rclc_log_emit_at", "log_8h.html#a43621a797e80628a5be4692155ada28c", null ],
+    [ "rclc_log_emit_compact_at", "log_8h.html#ae827c4061d057f7b164da68c28e1889d", null ],
     [ "rclc_log_emit_fmt", "log_8h.html#a3adcf69299ad5b4ca02a0da0a9799d6c", null ],
     [ "rclc_log_emit_fmt_at", "log_8h.html#ae78cadb778f53b72e80a2857813a6f88", null ],
     [ "rclc_log_get_default_level", "log_8h.html#a30ce67c46a42f83079ad7326151fb9d3", null ],
