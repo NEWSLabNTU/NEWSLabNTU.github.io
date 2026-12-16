@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-92c329c0.js";
+            window.path_to_searchindex_js = "../searchindex-17590916.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-57725ad4.js"></script>
@@ -210,6 +210,7 @@ are already nano-ros-free.</p>
 <tr><td><code>pthread-mutex-unlock</code></td><td>POSIX <code>k_mutex</code></td><td><strong>no</strong> (downstream-only)</td><td>n/a</td></tr>
 <tr><td><code>cargo-features</code> / <code>rust-cargo-extra-args</code> / per-arch rust target</td><td><code>modules/lang/rust/**</code></td><td><strong>yes</strong> (zephyr-lang-rust)</td><td><em>not opened</em></td></tr>
 <tr><td>cyclonedds-on-Zephyr (threads, log-flush, sockwaitset, udp-rcvbuf, mcjoin)</td><td>cyclonedds fork</td><td><strong>yes</strong> (eclipse-cyclonedds)</td><td>baked in fork pin</td></tr>
+<tr><td><code>sentinel-log-panic</code> (3.7 + 4.4)</td><td><code>subsys/logging/log_core.c</code>, <code>lib/os/mpsc_pbuf.c</code>, <code>include/zephyr/sys/mpsc_pbuf.h</code>, <code>kernel/thread.c</code></td><td><strong>yes</strong></td><td><em>held: needs the user’s OK</em></td></tr>
 </tbody>
 </table>
 </div>
@@ -290,6 +291,66 @@ patch <code>modules/lang/rust</code>. Pursue upstream in
 <code>zephyrproject-rtos/zephyr-lang-rust</code> so the rust examples need no in-tree patch
 — this also removes the lang-rust-shape-drift the Phase 202.5 version-tolerant
 patch papers over. Upstream-paced; track here as PRs open.</p>
+<h2 id="logging-a-stack-sentinel-fault-under-deferred-logging-github-6829"><a class="header" href="#logging-a-stack-sentinel-fault-under-deferred-logging-github-6829">Logging: a stack-sentinel fault under deferred logging (GitHub #6829)</a></h2>
+<p><code>scripts/zephyr/sentinel-log-panic-patch.sh</code> (both lines), and for <code>west patch</code>
+on 4.4 <code>zephyr/patches/zephyr-123031-fatal-dump-alone-4.4.patch</code> followed by
+<code>zephyr/patches/sentinel-log-panic-4.4.patch</code>.</p>
+<p><strong>Upstream already fixed part of it.</strong> Zephyr commit <code>96347c5274</code>
+(zephyrproject-rtos/zephyr#123031, merged 2026-11-18, “logging, kernel: print
+the fatal error dump alone on SMP”) lets only the panicking context consume
+messages during the flush, finishes a message another CPU is printing first,
+and parks the other CPUs by IPI before the halt. We carry it as a backport
+(<code>zephyr/patches/zephyr-123031-fatal-dump-alone-&lt;line&gt;.patch</code>, code unchanged,
+hunks re-anchored on 3.7 and 4.4) in place of our own rows 3 and 4. Drop it on
+a Zephyr that contains that commit. It runs from <code>k_sys_fatal_error_handler</code>,
+after the arch fault dump has been logged, so it does not reach the hang
+itself: that spins first, in the fault dump’s own log calls.</p>
+<p><strong>The bug.</strong> On an SMP image with deferred logging, a stack overflow caught
+by <code>CONFIG_STACK_SENTINEL</code> hangs with nothing on the console. The sentinel is
+checked in <code>do_swap</code> with <code>_sched_spinlock</code> held, and the fatal report logs;
+any log call that wakes the log thread (<code>k_sem_give</code>) takes that lock again on
+the same CPU. On Cortex-A the sentinel is the only overflow detector
+(<code>ARM64_STACK_PROTECTION</code> depends on <code>ARM_MPU</code>, 3.7 and 4.4). Reproduced on
+<code>qemu_cortex_a53/smp</code>, Zephyr 3.7.2; each change below came from gdb on a hung
+boot, and the earlier changes alone left the report cut short or empty in
+some runs.</p>
+<p>The patch is several independent changes. On a Zephyr bump, check each one
+against the new tree: drop a row only when upstream has fixed what its reason
+names, and re-run the deferred sentinel cell
+(<code>tests/stack_overflow_guard.rs</code>) before dropping any.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>#</th><th>File</th><th>Change</th><th>Why it is needed</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td><code>log_core.c</code></td><td>Every <code>k_sem_give(&amp;log_process_thread_sem)</code> becomes <code>z_log_wake_thread()</code>, which gives nothing in panic mode.</td><td>In panic mode each message is processed where it is logged; a wake takes the scheduler lock the panicking CPU may hold.</td></tr>
+<tr><td>2</td><td><code>log_core.c</code></td><td><code>z_impl_log_panic</code> sets <code>panic_mode</code> before its early <code>z_log_init</code>.</td><td>That init enables the backend, and <code>z_log_notify_backend_enabled</code> wakes the log thread.</td></tr>
+<tr><td>3</td><td>—</td><td>Replaced by the upstream backport. (Was: drain the queue in panic mode.)</td><td>With no other consumer during the flush, no backlog is left.</td></tr>
+<tr><td>4</td><td>—</td><td>Replaced by the upstream backport. (Was: a busy flag and a bounded wait between the log thread and the panic.)</td><td>Upstream’s owner tracking does the same, and parks the other CPUs too.</td></tr>
+<tr><td>5</td><td><code>log_core.c</code></td><td><code>z_log_notify_backend_enabled</code> sets <code>backend_attached</code> before the first wake, not after.</td><td>A panic during the log thread’s own start-up (its wake waiting on the lock) read <code>backend_attached</code> false, and <code>log_process</code> printed nothing at all.</td></tr>
+<tr><td>6</td><td><code>mpsc_pbuf.h</code>, <code>mpsc_pbuf.c</code></td><td>New flag <code>MPSC_PBUF_NO_WAKE</code> (<code>BIT(4)</code>): a buffer with it gives no semaphore on free or claim. <code>log_panic</code> sets it on the log buffer.</td><td>The flush frees each printed message, and that free woke writers blocked on a full buffer, under the same lock.</td></tr>
+<tr><td>7</td><td><code>thread.c</code></td><td><code>z_check_stack_sentinel</code> calls <code>log_panic()</code> before <code>z_except_reason(K_ERR_STACK_CHK_FAIL)</code>.</td><td>The queue is flushed by polling, and the fatal report prints as it is logged.</td></tr>
+</tbody>
+</table>
+</div>
+<p>After a sentinel trip logging stays in panic mode, as after any <code>LOG_PANIC</code>.
+Measured on <code>qemu_cortex_a53/smp</code>, Zephyr 3.7.2, 40 s per boot:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Patch set</th><th>Report printed</th></tr>
+</thead>
+<tbody>
+<tr><td>none (main’s set)</td><td>0 of 20; every console empty</td></tr>
+<tr><td>upstream backport alone</td><td>0 of 20; every console empty</td></tr>
+<tr><td>upstream backport + rows 1, 2, 5, 6, 7 (what ships)</td><td>60 of 60, and the two a53 cells 5 of 5</td></tr>
+</tbody>
+</table>
+</div>
+<p>4.4 is compile-checked (<code>qemu_x86_64</code> SMP), not booted.</p>
+<p>Upstream: rows 1, 2, 5, 6 and 7 are generic, and a candidate for one PR on
+top of <code>96347c5274</code>. Held until the user agrees to the report.</p>
 <h2 id="cyclonedds-on-zephyr"><a class="header" href="#cyclonedds-on-zephyr">cyclonedds-on-Zephyr</a></h2>
 <p>The five cyclonedds patches (threads, log-flush, sockwaitset, udp-rcvbuf,
 mcjoin) are baked into the nano-ros cyclonedds fork pin
