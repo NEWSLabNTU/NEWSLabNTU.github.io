@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-2f15a1d7.js";
+            window.path_to_searchindex_js = "../searchindex-2910f58b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-094db942.js"></script>
@@ -2957,7 +2957,7 @@ would be 4096 — 2 x 4096 x 16 = 131,072 bytes of stream buffer, twice the whol
 <tr><td><a href="#zenohsubscription"><code>zenoh.subscription</code></a></td><td>image</td><td><code>true</code></td><td>Subscription support</td></tr>
 <tr><td><a href="#zenohtl_retain_bytes"><code>zenoh.tl_retain_bytes</code></a></td><td>image</td><td>chosen by the build</td><td>(no description yet)</td></tr>
 <tr><td><a href="#zenohtl_retain_depth"><code>zenoh.tl_retain_depth</code></a></td><td>image</td><td>chosen by the build</td><td>(no description yet)</td></tr>
-<tr><td><a href="#zenohtx_batch"><code>zenoh.tx_batch</code></a></td><td>image</td><td><code>true</code></td><td>zenoh-pico tx batching (one send per executor spin)</td></tr>
+<tr><td><a href="#zenohtx_batch"><code>zenoh.tx_batch</code></a></td><td>image</td><td><code>false</code> (varies)</td><td>zenoh-pico tx batching (one send per executor spin)</td></tr>
 <tr><td><a href="#zenohtx_batch_flush_ms"><code>zenoh.tx_batch_flush_ms</code></a></td><td>image</td><td><code>50</code></td><td>zenoh-pico tx batch flush cadence (ms)</td></tr>
 <tr><td><a href="#zenohtx_split_lock"><code>zenoh.tx_split_lock</code></a></td><td>image</td><td><code>true</code></td><td>zenoh-pico split tx locking (append while sending)</td></tr>
 </tbody>
@@ -3828,21 +3828,26 @@ Maps to Z_FEATURE_SUBSCRIPTION.</p>
 <li><strong>Scope:</strong> image</li>
 <li><strong>Package:</strong> <code>nros_rmw_zenoh</code></li>
 <li><strong>Values:</strong> true or false</li>
-<li><strong>Default:</strong> <code>true</code></li>
+<li><strong>Default:</strong> the first that applies:
+<ul>
+<li><code>true</code> if the image uses its host’s sockets (native_sim)</li>
+<li><code>false</code> otherwise</li>
+</ul>
+</li>
 </ul>
 <p>Tx batching (<code>zenoh.tx_batch</code>). Publishes queue in the transport write
-buffer and ship as ONE socket send per executor spin (zpico_spin_once
-flush), so total tx throughput scales with messages-per-flush instead of
-being capped at ~1 send per socket recv window (the zsock per-fd-mutex
-ceiling above). Adds up to FLUSH_MS of publish latency; service/query
-requests and replies bypass the batch (express), as do publishers
-declared express (tx_express QoS). DEFAULT ON for Zephyr, the only
-platform with the per-fd tx ceiling, where it measured 15-20x streaming.
-Requires the zenoh-pico fork’s fix that makes declarations bypass the
-batch (otherwise a server’s readiness banner outruns its still-batched
-queryable declares and immediately-fired queries miss). This default
-MUST mirror config/zephyr/nros-platform.toml [knobs.zenoh] tx_* — the
-kconfig_platform_default_drift test asserts the mirror.</p>
+buffer and ship as one socket send per flush (ZENOH_TX_BATCH_FLUSH_MS).
+Turn it on when an image publishes many small messages and its CPU or link
+cannot afford one packet each.
+A batch reaches a subscriber all at once, so each subscription needs a
+receive ring of at least rate x flush period, rounded up, plus one:
+100 Hz x 50 ms = 5, so 6. The default ring of 4 loses samples there. Raise
+<code>zenoh.subscriber_ring_depth</code> in the SUBSCRIBING image, or shorten the
+flush.
+It also adds up to one flush period of latency. Service requests and
+replies bypass the batch, as do publishers declared express (tx_express).
+Off by default, except under native_sim’s host sockets (NSOS), where an
+unbatched send waits out the socket’s receive window.</p>
 <h3 id="zenohtx_batch_flush_ms"><a class="header" href="#zenohtx_batch_flush_ms"><code>zenoh.tx_batch_flush_ms</code></a></h3>
 <p>zenoh-pico tx batch flush cadence (ms)</p>
 <ul>
@@ -3874,8 +3879,7 @@ performs the socket write under a separate link-write mutex, so
 publishers keep appending to the fresh batch while the (up to one
 recv-window) send is in flight. Wire order still equals SN order.
 Requires TX_BATCH. Costs a second wbuf (Z_BATCH_UNICAST_SIZE) of RAM per
-session. DEFAULT ON for Zephyr; mirrors config/zephyr/nros-platform.toml
-(drift-tested).</p>
+session. On by default on Zephyr whenever TX_BATCH is on.</p>
 <h2 id="zephyr"><a class="header" href="#zephyr"><code>zephyr</code></a></h2>
 <div class="table-wrapper">
 <table>
