@@ -64,6 +64,7 @@ var structnros__rmw__vtable__t =
     [ "service_response_publisher_get_actual_qos", "structnros__rmw__vtable__t.html#a4e6796b0293e83e9cd8123ac2bdc56c1", null ],
     [ "service_server_is_available", "structnros__rmw__vtable__t.html#aa3451dca5ca97d597db19491266e698e", null ],
     [ "service_set_on_new_request_callback", "structnros__rmw__vtable__t.html#aec38ebefb6673f897f9ab0f6a0aa9186", null ],
+    [ "set_link_callback", "structnros__rmw__vtable__t.html#afa493070d8ad232fccdb8b65f0c3091c", null ],
     [ "set_log_severity", "structnros__rmw__vtable__t.html#a0a7af37c21e2f5ac9c04aa56bd867170", null ],
     [ "set_wake_callback", "structnros__rmw__vtable__t.html#a652d5c78788a98e6d106026cbce7f5c2", null ],
     [ "subscription_count_matched_publishers", "structnros__rmw__vtable__t.html#a7053066d84f1beb767dc0283431f510e", null ],
