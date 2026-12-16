@@ -25,50 +25,50 @@
 var NAVTREE =
 [
   [ "nros C API", "index.html", [
-    [ "Quick Start", "index.html#autotoc_md418", null ],
-    [ "API Modules", "index.html#autotoc_md419", null ],
-    [ "Header Organisation", "index.html#autotoc_md420", null ],
-    [ "Reference", "index.html#autotoc_md421", null ],
-    [ "Guides", "index.html#autotoc_md422", null ],
+    [ "Quick Start", "index.html#autotoc_md419", null ],
+    [ "API Modules", "index.html#autotoc_md420", null ],
+    [ "Header Organisation", "index.html#autotoc_md421", null ],
+    [ "Reference", "index.html#autotoc_md422", null ],
+    [ "Guides", "index.html#autotoc_md423", null ],
     [ "Error Codes", "error_codes.html", [
-      [ "Return Code Table", "error_codes.html#autotoc_md447", null ],
-      [ "zenoh-pico Underlying Errors", "error_codes.html#autotoc_md448", null ],
-      [ "Pattern: Handling Errors", "error_codes.html#autotoc_md449", null ],
-      [ "See Also", "error_codes.html#autotoc_md450", null ]
+      [ "Return Code Table", "error_codes.html#autotoc_md448", null ],
+      [ "zenoh-pico Underlying Errors", "error_codes.html#autotoc_md449", null ],
+      [ "Pattern: Handling Errors", "error_codes.html#autotoc_md450", null ],
+      [ "See Also", "error_codes.html#autotoc_md451", null ]
     ] ],
     [ "Getting Started", "getting_started.html", [
-      [ "Prerequisites", "getting_started.html#autotoc_md423", null ],
-      [ "1. Create a CMake Project", "getting_started.html#autotoc_md424", null ],
-      [ "2. Code Generation", "getting_started.html#autotoc_md425", null ],
-      [ "3. RMW Backend Selection", "getting_started.html#autotoc_md426", null ],
-      [ "4. Write a Publisher", "getting_started.html#autotoc_md427", null ],
-      [ "5. Build and Run", "getting_started.html#autotoc_md428", null ],
-      [ "System Install", "getting_started.html#autotoc_md429", null ],
-      [ "Zephyr Integration", "getting_started.html#autotoc_md430", null ]
+      [ "Prerequisites", "getting_started.html#autotoc_md424", null ],
+      [ "1. Create a CMake Project", "getting_started.html#autotoc_md425", null ],
+      [ "2. Code Generation", "getting_started.html#autotoc_md426", null ],
+      [ "3. RMW Backend Selection", "getting_started.html#autotoc_md427", null ],
+      [ "4. Write a Publisher", "getting_started.html#autotoc_md428", null ],
+      [ "5. Build and Run", "getting_started.html#autotoc_md429", null ],
+      [ "System Install", "getting_started.html#autotoc_md430", null ],
+      [ "Zephyr Integration", "getting_started.html#autotoc_md431", null ]
     ] ],
     [ "Configuration", "configuration.html", [
-      [ "Runtime Environment Variables", "configuration.html#autotoc_md431", null ],
-      [ "C API Buffer Tuning (NROS_*)", "configuration.html#autotoc_md432", null ],
-      [ "Transport Buffer Tuning", "configuration.html#autotoc_md433", [
-        [ "Zenoh Backend (ZPICO_*)", "configuration.html#autotoc_md434", null ],
-        [ "XRCE-DDS Backend (XRCE_*)", "configuration.html#autotoc_md435", null ]
+      [ "Runtime Environment Variables", "configuration.html#autotoc_md432", null ],
+      [ "C API Buffer Tuning (NROS_*)", "configuration.html#autotoc_md433", null ],
+      [ "Transport Buffer Tuning", "configuration.html#autotoc_md434", [
+        [ "Zenoh Backend (ZPICO_*)", "configuration.html#autotoc_md435", null ],
+        [ "XRCE-DDS Backend (XRCE_*)", "configuration.html#autotoc_md436", null ]
       ] ],
-      [ "Example", "configuration.html#autotoc_md436", null ]
+      [ "Example", "configuration.html#autotoc_md437", null ]
     ] ],
     [ "ROS 2 Interoperability", "ros2_interop.html", [
-      [ "Quick Start (3 Terminals)", "ros2_interop.html#autotoc_md437", null ],
-      [ "Requirements", "ros2_interop.html#autotoc_md438", null ],
-      [ "Common Issues", "ros2_interop.html#autotoc_md439", null ]
+      [ "Quick Start (3 Terminals)", "ros2_interop.html#autotoc_md438", null ],
+      [ "Requirements", "ros2_interop.html#autotoc_md439", null ],
+      [ "Common Issues", "ros2_interop.html#autotoc_md440", null ]
     ] ],
     [ "Troubleshooting", "troubleshooting.html", [
-      [ "Message Too Large / Truncated", "troubleshooting.html#autotoc_md440", null ],
-      [ "zenoh Version Mismatch", "troubleshooting.html#autotoc_md441", null ],
-      [ "Build Issues", "troubleshooting.html#autotoc_md442", null ],
-      [ "FFI Callback Crashes", "troubleshooting.html#autotoc_md443", [
-        [ "Stable Pointer Requirement", "troubleshooting.html#autotoc_md444", null ],
-        [ "Callback ABI", "troubleshooting.html#autotoc_md445", null ]
+      [ "Message Too Large / Truncated", "troubleshooting.html#autotoc_md441", null ],
+      [ "zenoh Version Mismatch", "troubleshooting.html#autotoc_md442", null ],
+      [ "Build Issues", "troubleshooting.html#autotoc_md443", null ],
+      [ "FFI Callback Crashes", "troubleshooting.html#autotoc_md444", [
+        [ "Stable Pointer Requirement", "troubleshooting.html#autotoc_md445", null ],
+        [ "Callback ABI", "troubleshooting.html#autotoc_md446", null ]
       ] ],
-      [ "zenoh-pico Error Codes", "troubleshooting.html#autotoc_md446", null ]
+      [ "zenoh-pico Error Codes", "troubleshooting.html#autotoc_md447", null ]
     ] ],
     [ "Topics", "topics.html", "topics" ],
     [ "Data Structures", "annotated.html", [
@@ -97,11 +97,11 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "action_8h.html",
-"nros__generated_8h.html#a19a77bf45746c10120cab1fb398e4fc7",
+"nros__generated_8h.html#a19be1154597f44426613e21880989f8d",
 "nros__generated_8h.html#a6b604634c2ffd1ada1c496b2488d95d0",
-"nros__generated_8h.html#ad1d3ce5646749021f45d18dca6355a81",
+"nros__generated_8h.html#ad0f5b3773b3cd17dd1057efd541dbf67",
 "structrcl__node__options__t.html#a4ff205e61c929411087c402d1f92f64d",
-"structrclc__sched__context__t.html#a12a71a0f89b526aa5c8404e526c44af0"
+"structrclc__qos__t.html#adfa09e81486fe325db99408ef0447c18"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronization';

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["EncodingVersion"],"struct":["CdrReader","CdrWriter","DHeaderMark","DHeaderScope","LeSliceView"],"trait":["LeDecode"]};
+window.SIDEBAR_ITEMS = {"enum":["EncodingVersion"],"fn":["first_member_offset"],"struct":["CdrReader","CdrWriter","DHeaderMark","DHeaderScope","LeSliceView"],"trait":["LeDecode"]};

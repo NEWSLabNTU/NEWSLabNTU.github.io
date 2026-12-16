@@ -114,8 +114,8 @@ var NAVTREEINDEX =
 "classrclcpp_1_1detail_1_1timer__takes__info.html",
 "fixed__string_8hpp.html",
 "namespacerclcpp_1_1detail.html#aa7892f38443f6ae80156a526b7660016",
-"structrclcpp_1_1QoSInitialization.html#af2be52303374c3c0bbe2df4ff3488d82",
-"structrclcpp__action_1_1SendGoalOptions.html"
+"structrclcpp_1_1QoSInitialization.html#adb4b314e1e1686a65d5de3e423222d75",
+"structrclcpp__action_1_1GoalUUID.html#ae874dfb9c98dd1166d646febc0be6d04"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronization';

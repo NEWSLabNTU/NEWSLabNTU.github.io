@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["CancelResponse","CancelResponseCode","GoalResponse","GoalStatusCode"],"struct":["GoalInfo","GoalStatusStamped","GoalUuid"],"trait":["RosAction"],"type":["CancelReturnCode","GoalId","GoalStatus"]};
+window.SIDEBAR_ITEMS = {"enum":["CancelResponse","CancelResponseCode","GoalResponse","GoalStatusCode"],"fn":["decode_get_result_response","encode_get_result_response","get_result_status","set_get_result_status"],"struct":["GoalInfo","GoalStatusStamped","GoalUuid"],"trait":["RosAction"],"type":["CancelReturnCode","GoalId","GoalStatus"]};

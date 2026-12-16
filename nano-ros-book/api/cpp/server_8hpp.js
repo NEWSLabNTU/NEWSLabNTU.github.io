@@ -35,6 +35,7 @@ var server_8hpp =
       [ "rclcpp_action::GoalStatus::Aborted", "namespacerclcpp__action.html#a3878b7d63c0d80e31572d5227d9ba344a721c28f4c74928cc9e0bb3fef345e408", null ]
     ] ],
     [ "rclcpp::detail::action_endpoint_hashes", "namespacerclcpp_1_1detail.html#ae2ab175771a9e2fabf32fad7ce8f1a8a", null ],
+    [ "rclcpp_action::detail::default_get_result_response", "namespacerclcpp__action_1_1detail.html#a571f80e7c1692a62f89bff1a85e92ff0", null ],
     [ "nros_cpp_action_server_set_accepted_callback", "server_8hpp.html#abfc663dfdfe99e928c57ae29312ec7e8", null ],
     [ "nros_cpp_action_server_set_callbacks", "server_8hpp.html#a2c50619814e2731c2500f78e0384a697", null ],
     [ "rclcpp_action::to_ffi", "namespacerclcpp__action.html#a59e9ea9fb625e4df7bc592e91da4dee7", null ],
