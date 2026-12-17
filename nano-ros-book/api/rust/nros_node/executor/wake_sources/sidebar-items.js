@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["CALLER_BUDGET","LINK","MONITOR_WINDOW","PLATFORM","ROUTE_DEADLINE","SESSION_DEADLINE","UNEXPLAINED_RETURN","WAKE_CALL","WAKE_SOURCES","WAKE_SOURCES_COMPLETE"],"enum":["WakeKind","WakeOn","WakePerRow"],"fn":["classify"],"struct":["WakeSource"]};
