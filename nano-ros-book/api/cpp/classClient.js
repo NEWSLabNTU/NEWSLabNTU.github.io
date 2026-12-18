@@ -16,7 +16,8 @@ var classClient =
     [ "handle_id", "classClient.html#af5e792e4c7e6b3429e979ffcca650f8c", null ],
     [ "is_valid", "classClient.html#af03df21ea2988138a2fe745c9d479499", null ],
     [ "operator=", "classClient.html#ab10ed1e02ae47e5565e9f7f99cb294d8", null ],
-    [ "service_is_ready", "classClient.html#a62234528672a4e7fddb9104504c63820", null ],
+    [ "probe_service_is_ready", "classClient.html#a69b13cb28c4e30013d1872fa20f40836", null ],
+    [ "service_is_ready", "classClient.html#ab860d45d540975c7e27f9005d0070e02", null ],
     [ "wait_for_service", "classClient.html#a9eb0e44b412e6fd622187810e23328e2", null ],
     [ "wait_for_service", "classClient.html#ae3ebbc5295f4c7fcd13b250fbe2b3cb8", null ],
     [ "::rclcpp::Node", "classClient.html#a2b456a3a8eae90527ad1502b03487e2b", null ]

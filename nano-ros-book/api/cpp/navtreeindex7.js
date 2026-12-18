@@ -1,5 +1,6 @@
 var NAVTREEINDEX7 =
 {
+"structrclcpp_1_1QoSInitialization.html#adb4b314e1e1686a65d5de3e423222d75":[13,0,0,31,1],
 "structrclcpp_1_1QoSInitialization.html#adb4b314e1e1686a65d5de3e423222d75":[14,0,0,30,1],
 "structrclcpp_1_1QoSInitialization.html#af2be52303374c3c0bbe2df4ff3488d82":[13,0,0,31,3],
 "structrclcpp_1_1QoSInitialization.html#af2be52303374c3c0bbe2df4ff3488d82":[14,0,0,30,3],
@@ -248,6 +249,5 @@ var NAVTREEINDEX7 =
 "structrclcpp__action_1_1GoalUUID.html#aac80b8b500951f2a676d72c2c1ed1f0b":[13,0,1,3,2],
 "structrclcpp__action_1_1GoalUUID.html#aac80b8b500951f2a676d72c2c1ed1f0b":[14,0,1,3,2],
 "structrclcpp__action_1_1GoalUUID.html#ae277a137405e8de7d72c6287d5154f4d":[13,0,1,3,1],
-"structrclcpp__action_1_1GoalUUID.html#ae277a137405e8de7d72c6287d5154f4d":[14,0,1,3,1],
-"structrclcpp__action_1_1GoalUUID.html#ae874dfb9c98dd1166d646febc0be6d04":[13,0,1,3,6]
+"structrclcpp__action_1_1GoalUUID.html#ae277a137405e8de7d72c6287d5154f4d":[14,0,1,3,1]
 };
