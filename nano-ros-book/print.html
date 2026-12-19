@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-89e52e44.js";
+            window.path_to_searchindex_js = "searchindex-253a9fc9.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-094db942.js"></script>
@@ -9791,6 +9791,30 @@ rule file itself):</p>
 image links zenoh, or the model was never configured. <code>nros router</code> is a
 command package (<code>nros_zenoh_tools</code>), not a built-in verb, so
 <code>nros help --all</code> lists it and <code>nros router config --help</code> prints its flags.</p>
+<h2 id="keep-the-router-delivering-under-load"><a class="header" href="#keep-the-router-delivering-under-load">Keep the router delivering under load</a></h2>
+<p>Start every <code>rmw_zenohd</code> that serves nano-ros images with a longer <strong>drop
+deadline</strong>:</p>
+<pre><code class="language-console">ZENOH_CONFIG_OVERRIDE='listen/endpoints=["tcp/0.0.0.0:7447"];scouting/multicast/enabled=false;transport/link/tx/queue/congestion_control/drop/wait_before_drop=200000;transport/link/tx/queue/congestion_control/drop/max_wait_before_drop_fragments=200000' ros2 run rmw_zenoh_cpp rmw_zenohd
+</code></pre>
+<p>A KEEP_LAST publisher’s samples are dropped when the router cannot queue them
+toward a session within <code>wait_before_drop</code> (microseconds; the default is
+1 ms). When a burst arrives while the router’s host is busy, one such drop
+toward a zenoh-pico session can leave that session receiving nothing for the
+rest of its life. Its keep-alives continue, so nothing reports a fault: the
+subscription simply goes silent. This was measured with the router of
+<code>rmw_zenoh_cpp</code> 0.1.9 and 0.1.11. The ROS 2 nodes on the same router keep
+receiving.</p>
+<p>This is a bug in zenoh itself, reported upstream in
+<a href="https://github.com/eclipse-zenoh/zenoh/issues/2842">a zenoh bug report</a> and present up to zenoh 1.10.2: a
+session without QoS, which every zenoh-pico session is, never leaves the
+congested state once one sample is dropped. The longer deadline does not fix
+it. It makes the first drop much less likely: a 200 ms deadline kept every
+zenoh-pico subscriber receiving through the same bursts. A router stalled for
+longer than the deadline can still cut a subscriber off until its session
+reconnects.</p>
+<p>The value bounds how long the router may hold a sample during a burst, not
+the latency of steady traffic. The router <code>nros run</code> starts already carries
+it; for a router you start yourself, use the line above.</p>
 <h2 id="example"><a class="header" href="#example">Example</a></h2>
 <p>A talker in QEMU and a ROS 2 listener on the host, sharing one router that
 <code>nros run</code> starts. The whole bringup:</p>
@@ -9841,6 +9865,11 @@ uses <code>--router own</code> for every test.</li>
 network; a board on a real network needs the router host’s real address.
 Both sides must use the same <code>domain_id</code>, and <code>ros2 topic echo</code> needs
 <code>--qos-reliability best_effort</code> for a best-effort talker.</li>
+<li><strong>A board’s subscription goes silent for good after a burst, while ROS 2
+nodes on the same router keep receiving.</strong> The router dropped a sample
+toward the board under load and stopped writing to it. Start the router
+with the drop deadline in
+<a href="#keep-the-router-delivering-under-load">Keep the router delivering under load</a>.</li>
 <li><strong>A host image stops at start-up naming <code>NROS_LOCATOR</code>.</strong> <code>ZENOH_LOCATOR</code>
 and <code>ZENOH_MODE</code> are retired names. Use <code>NROS_LOCATOR</code> and
 <code>NROS_SESSION_MODE</code>.</li>
