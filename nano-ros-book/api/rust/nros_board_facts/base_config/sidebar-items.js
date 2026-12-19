@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["for_each_toml_field","is_interface_section","parse_direct_toml","parse_ipv4","parse_mac","parse_u32"],"struct":["BaseConfig","DirectConfig"],"trait":["OverlayFields"]};
