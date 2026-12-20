@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"enum":["TimerClockSource","TimerMode"],"struct":["TimerCallInfo","TimerDuration","TimerHandle","TimerState"],"type":["TimerCallbackFn"]};

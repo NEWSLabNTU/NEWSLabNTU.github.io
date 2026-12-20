@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"constant":["LOOKUP_LEN"],"fn":["contended","lookup"],"struct":["WrittenNameScope"]};

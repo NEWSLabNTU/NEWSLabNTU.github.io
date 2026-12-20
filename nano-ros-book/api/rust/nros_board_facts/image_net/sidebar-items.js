@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"constant":["CAN_KIND","ENV"],"enum":["Address","Attach","CanDriver"],"fn":["boot_interface","can","interface","interfaces","primary","udp_target"],"struct":["CanRow","DecodeError","NetIf"]};

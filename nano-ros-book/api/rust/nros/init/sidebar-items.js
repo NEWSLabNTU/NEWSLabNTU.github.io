@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"constant":["REFUSE_INIT_ARGS"],"enum":["ContextSource","InitError"],"fn":["args_have_ros_args","init","init_with_args"],"struct":["Context","InitOptions"]};

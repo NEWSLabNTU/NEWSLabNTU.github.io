@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"constant":["MAX_ON_SET_CALLBACKS","PARAMETER_EVENT_LOG_LEN"],"enum":["DeclarationError","LaunchSeedError","ParameterEventKind"],"struct":["LegacyParameterBuilder","OnSetContext","OnSetParameterHandle","ParameterServer","ParameterSlot","ParameterStorage","ParameterTable","PendingParameterEvent"],"type":["OnSetParameterFn"]};

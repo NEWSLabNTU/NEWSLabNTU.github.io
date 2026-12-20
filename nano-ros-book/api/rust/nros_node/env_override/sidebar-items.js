@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"fn":["session_mode","set_session_mode"]};

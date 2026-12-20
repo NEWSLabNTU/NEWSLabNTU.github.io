@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"enum":["ClockType","WallClockSource"],"fn":["steady_resolution_ns","wall_clock_state"],"struct":["Clock","WallClockState"]};

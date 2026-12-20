@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"enum":["LifecycleCallbackSlot","LifecycleError","LifecycleState","LifecycleTransition","TransitionResult"],"mod":["trampolines"],"struct":["LifecyclePollingNode","LifecyclePollingNodeCtx","PublishGate","PublisherGate"],"trait":["LifecycleCallbacks"],"type":["LifecycleCallbackFn","LifecycleCallbackFnCtx"]};

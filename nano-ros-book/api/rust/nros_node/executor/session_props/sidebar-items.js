@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"constant":["MAX_SESSION_PROPERTIES"],"enum":["BadSessionProperties"],"fn":["lent_session_properties","session_properties","set_session_properties","stated_session_mode","with_session_properties"],"struct":["SessionProperty"]};

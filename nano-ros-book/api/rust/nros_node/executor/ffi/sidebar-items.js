@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"trait":["ActionClientCoreFfi","ActionClientRawHandleFfi","ActionServerCoreFfi","ActionServerRawHandleFfi","ExecutorFfi"]};

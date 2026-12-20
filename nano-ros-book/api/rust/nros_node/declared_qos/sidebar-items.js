@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"fn":["check","declared_arrival_rate_mhz","declared_depth","declared_durability","declared_publisher","declared_reliability","honour","honour_publisher","with_declared_arrival_rate"],"struct":["DeclaredEndpoint"]};

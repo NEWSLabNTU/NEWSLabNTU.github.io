@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"enum":["EventKind","EventPayload"],"fn":["payload_from_raw"],"struct":["CountStatus","IncompatibleTypeCounter","IncompatibleTypeStatus","LivelinessChangedStatus","MatchedCounter","MatchedStatus"],"type":["DeadlineMissedStatus","EventCallback","MessageLostStatus"]};

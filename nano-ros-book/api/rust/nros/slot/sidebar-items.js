@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"enum":["ClaimRefused","SlotClass"],"fn":["contended","misuses","refusals"],"struct":["Slot","SlotId"]};

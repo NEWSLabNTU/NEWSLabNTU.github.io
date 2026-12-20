@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"fn":["drive_session_io","open_session"],"struct":["ActionClientCore","ActionServerCore","ActionServerRawHandle","RawActionClientSpec","RawActionServerSpec"],"type":["RmwPublisher","RmwServiceClient","RmwServiceServer","RmwSession","RmwSubscriber"]};

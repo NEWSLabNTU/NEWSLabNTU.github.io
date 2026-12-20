@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"fn":["default_sinks","init_default","init_default_if_none"],"struct":["PlatformSink"]};

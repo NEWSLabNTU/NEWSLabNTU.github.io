@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"constant":["ROOT_NAMESPACE"],"fn":["canonical_namespace","same_namespace"]};

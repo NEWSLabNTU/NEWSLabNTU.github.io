@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"struct":["ServiceClient","ServiceRequest","ServiceServer"],"type":["ServiceCallback"]};

@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"constant":["BUILD_ID_PREFIX","FLAG_TIMESTAMP","FLAG_TRUNCATED","FRAME_VERSION","LINE_MARKER"],"enum":["Tag"],"fn":["build_id_prefix","write_line"],"mod":["base64","entry","leb"],"struct":["FrameHead","FrameWriter"]};

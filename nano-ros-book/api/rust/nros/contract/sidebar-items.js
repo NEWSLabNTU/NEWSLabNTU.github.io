@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"constant":["DIAG_TOPIC"],"fn":["arm_reporter","install_contract_hazards","install_contract_modes","install_contract_monitors"],"struct":["ContractReporter","DiagSink"]};

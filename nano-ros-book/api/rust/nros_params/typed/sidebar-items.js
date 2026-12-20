@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"enum":["ParameterError"],"struct":["MandatoryParameter","OptionalParameter","ParameterBuilder","Parameters","ReadOnlyParameter"],"trait":["RangeConvertible"],"type":["UndeclaredParameters"]};

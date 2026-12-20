@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"constant":["LINE_CAPACITY"],"fn":["render","set_style","style"],"struct":["ConsoleStyle","Line"]};
