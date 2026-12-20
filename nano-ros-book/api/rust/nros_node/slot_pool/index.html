@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="The core slot pool: fixed-size slots a caller claims, hands on, and releases wherever its use ends."><title>nros_node::slot_pool - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-0c87338a.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="nros_node" data-themes="" data-resource-suffix="" data-rustdoc-version="1.99.0 (b940084d7 2026-09-28)" data-channel="1.99.0" data-search-js="search-cf4fc35e.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../static.files/main-417ebf0a.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module slot_pool</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../nros_node/index.html">nros_<wbr>node</a><span class="version">0.6.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module slot_<wbr>pool</a></h2><h3><a href="#structs">Module Items</a></h3><ul class="block"><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#enums" title="Enums">Enums</a></li><li><a href="#constants" title="Constants">Constants</a></li><li><a href="#statics" title="Statics">Statics</a></li><li><a href="#functions" title="Functions">Functions</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="../index.html">In crate nros_<wbr>node</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">nros_node</a></div><h1>Module <span>slot_<wbr>pool</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../src/nros_node/slot_pool.rs.html#4-541">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>The core slot pool: fixed-size slots a caller claims, hands on, and
+releases wherever its use ends.</p>
+<p>A device job takes its input in a slot claimed here and gives it back when
+the job is done, which may be in the device’s completion interrupt. So the
+pool is:</p>
+<ul>
+<li><strong>in core</strong>, depending on no RMW backend, because a device is not RMW
+traffic;</li>
+<li><strong>two size classes</strong>, <code>small</code> and <code>large</code>, each a fixed
+slot size and a slot count, both build knobs
+(<code>NROS_SLOT_{SMALL,LARGE}_{SLOT_BYTES,COUNT}</code>). A class whose count is 0,
+the default, claims nothing and reserves nothing;</li>
+<li><strong>lock-free</strong>: claim and release from any thread with no lock, and
+release also from an interrupt handler. A class’s ownership is a bitmap,
+one bit per slot, changed only by atomic read-modify-write. A bit names a
+slot, so a stale read can never hand one slot out twice (there is no ABA:
+nothing is reused but the bit itself);</li>
+<li><strong>bounded</strong>: a claim makes at most <a href="constant.CLAIM_ATTEMPTS_PER_WORD.html" title="constant nros_node::slot_pool::CLAIM_ATTEMPTS_PER_WORD"><code>CLAIM_ATTEMPTS_PER_WORD</code></a>
+compare-and-swaps on one word before it moves to the next, so its cost
+is at most <code>bitmap_words(COUNT) × CLAIM_ATTEMPTS_PER_WORD</code> of them, a
+bound the timing analysis can use;</li>
+<li><strong>refusing, and saying why</strong>: a claim never blocks, never waits for a
+release and never allocates. It is refused <a href="enum.ClaimRefused.html#variant.Exhausted" title="variant nros_node::slot_pool::ClaimRefused::Exhausted"><code>ClaimRefused::Exhausted</code></a>
+when a full scan read no free bit, counted in <a href="struct.SlotPool.html#method.refusals" title="method nros_node::slot_pool::SlotPool::refusals"><code>SlotPool::refusals</code></a>,
+the sizing signal: an image sized too small says so. It is refused
+<a href="enum.ClaimRefused.html#variant.Contended" title="variant nros_node::slot_pool::ClaimRefused::Contended"><code>ClaimRefused::Contended</code></a> when it saw a free bit but lost the race for
+it on every attempt, counted apart in <a href="struct.SlotPool.html#method.contended" title="method nros_node::slot_pool::SlotPool::contended"><code>SlotPool::contended</code></a>. A
+compare-and-swap is lost only when another claim or release on that
+word completed inside this claim, so on one core under fixed-priority
+preemption a claim is refused for contention only if at least
+<a href="constant.CLAIM_ATTEMPTS_PER_WORD.html" title="constant nros_node::slot_pool::CLAIM_ATTEMPTS_PER_WORD"><code>CLAIM_ATTEMPTS_PER_WORD</code></a> operations on one word preempt it. The
+caller may retry a contended claim on its own schedule;</li>
+<li><strong>counting misuse</strong>: a release of a slot that is not claimed (a double
+release, or an index out of range) changes nothing, asserts in a debug
+build, and is counted (<a href="struct.SlotPool.html#method.misuses" title="method nros_node::slot_pool::SlotPool::misuses"><code>SlotPool::misuses</code></a>) in every build, so the bug
+that would cost a slot elsewhere is not silent;</li>
+<li><strong>a <code>.bss</code> static</strong> per class (<a href="static.SMALL.html" title="static nros_node::slot_pool::SMALL"><code>SMALL</code></a>, <a href="static.LARGE.html" title="static nros_node::slot_pool::LARGE"><code>LARGE</code></a>), until a board can
+place a pool in a memory region it chooses.</li>
+</ul>
+<p>This module is the allocator only. What a slot holds and how ownership
+moves between threads (the owned handle, released on drop) is built on
+these indices.</p>
+<p>On a core without a native compare-and-swap (ARMv6-M) the atomics come from
+<code>portable_atomic</code>, which makes each one a short critical section with
+interrupts masked: still safe from an interrupt handler, and still no lock
+a thread can hold across a preemption.</p>
+</div></details><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.SlotId.html" title="struct nros_node::slot_pool::SlotId">SlotId</a></dt><dd>One claimed slot: its class and its index in that class.</dd><dt><a class="struct" href="struct.SlotPool.html" title="struct nros_node::slot_pool::SlotPool">Slot<wbr>Pool</a></dt><dd>One size class: <code>COUNT</code> slots of <code>SLOT_BYTES</code> each, and their ownership
+bitmap of <code>WORDS</code> words (which must be <a href="fn.bitmap_words.html" title="fn nros_node::slot_pool::bitmap_words"><code>bitmap_words</code></a><code>(COUNT)</code>).</dd></dl><h2 id="enums" class="section-header">Enums<a href="#enums" class="anchor">§</a></h2><dl class="item-table"><dt><a class="enum" href="enum.ClaimRefused.html" title="enum nros_node::slot_pool::ClaimRefused">Claim<wbr>Refused</a></dt><dd>Why a claim was refused.</dd><dt><a class="enum" href="enum.SlotClass.html" title="enum nros_node::slot_pool::SlotClass">Slot<wbr>Class</a></dt><dd>Which of the two size classes a slot comes from.</dd></dl><h2 id="constants" class="section-header">Constants<a href="#constants" class="anchor">§</a></h2><dl class="item-table"><dt><a class="constant" href="constant.CLAIM_ATTEMPTS_PER_WORD.html" title="constant nros_node::slot_pool::CLAIM_ATTEMPTS_PER_WORD">CLAIM_<wbr>ATTEMPTS_<wbr>PER_<wbr>WORD</a></dt><dd>How many compare-and-swap attempts a claim makes on one bitmap word before
+it moves to the next: the stated bound on a claim’s cost. A claim that sees
+a free slot and loses the race for it on every attempt is refused
+<a href="enum.ClaimRefused.html#variant.Contended" title="variant nros_node::slot_pool::ClaimRefused::Contended"><code>ClaimRefused::Contended</code></a>.</dd></dl><h2 id="statics" class="section-header">Statics<a href="#statics" class="anchor">§</a></h2><dl class="item-table"><dt><a class="static" href="static.LARGE.html" title="static nros_node::slot_pool::LARGE">LARGE</a></dt><dd>The <code>large</code> class, <code>NROS_SLOT_LARGE_COUNT</code> slots of
+<code>NROS_SLOT_LARGE_SLOT_BYTES</code>.</dd><dt><a class="static" href="static.SMALL.html" title="static nros_node::slot_pool::SMALL">SMALL</a></dt><dd>The <code>small</code> class, <code>NROS_SLOT_SMALL_COUNT</code> slots of
+<code>NROS_SLOT_SMALL_SLOT_BYTES</code>.</dd></dl><h2 id="functions" class="section-header">Functions<a href="#functions" class="anchor">§</a></h2><dl class="item-table"><dt><a class="fn" href="fn.bitmap_words.html" title="fn nros_node::slot_pool::bitmap_words">bitmap_<wbr>words</a></dt><dd>The number of 32-bit bitmap words a class of <code>count</code> slots needs.</dd><dt><a class="fn" href="fn.claim.html" title="fn nros_node::slot_pool::claim">claim</a></dt><dd>Claim a slot of <code>class</code> from the image’s pool, or refuse (counted on that
+class). See <a href="struct.SlotPool.html#method.claim" title="method nros_node::slot_pool::SlotPool::claim"><code>SlotPool::claim</code></a>.</dd><dt><a class="fn" href="fn.release.html" title="fn nros_node::slot_pool::release">release</a></dt><dd>Release a slot claimed by <a href="fn.claim.html" title="fn nros_node::slot_pool::claim"><code>claim</code></a>. Safe from an interrupt handler. See
+<a href="struct.SlotPool.html#method.release" title="method nros_node::slot_pool::SlotPool::release"><code>SlotPool::release</code></a>.</dd><dt><a class="fn" href="fn.slot_bytes.html" title="fn nros_node::slot_pool::slot_bytes">slot_<wbr>bytes</a></dt><dd>The first byte of a claimed slot, and its size. See
+<a href="struct.SlotPool.html#method.slot_ptr" title="method nros_node::slot_pool::SlotPool::slot_ptr"><code>SlotPool::slot_ptr</code></a>: dereferencing it is the claimer’s right alone.</dd></dl></section></div></main></body></html>

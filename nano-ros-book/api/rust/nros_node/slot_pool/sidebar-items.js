@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["CLAIM_ATTEMPTS_PER_WORD"],"enum":["ClaimRefused","SlotClass"],"fn":["bitmap_words","claim","release","slot_bytes"],"static":["LARGE","SMALL"],"struct":["SlotId","SlotPool"]};
