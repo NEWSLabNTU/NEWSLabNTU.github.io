@@ -28,6 +28,7 @@ var rmw__entity_8h =
     [ "NROS_RMW_DURABILITY_VOLATILE", "rmw__entity_8h.html#a35051fc3bed0cb33fd2d0cd83846bcb8", null ],
     [ "NROS_RMW_DURATION_BEST_AVAILABLE_MS", "rmw__entity_8h.html#a225caf09ed6bd374be7b9ea821bdd1fd", null ],
     [ "NROS_RMW_DURATION_INFINITE_MS", "rmw__entity_8h.html#a53d0188b337191a4f6a797515e4bcf23", null ],
+    [ "NROS_RMW_E2E_COMPANION_PRESENT", "rmw__entity_8h.html#a6a0d248b5360ea0262dfdb333ecf165b", null ],
     [ "NROS_RMW_GID_T_DEFINED", "rmw__entity_8h.html#ac0ed6d4f035205958c9c8ae4534d619d", null ],
     [ "NROS_RMW_HISTORY_KEEP_ALL", "rmw__entity_8h.html#adc48e727833ce4a4242371652059aed1", null ],
     [ "NROS_RMW_HISTORY_KEEP_LAST", "rmw__entity_8h.html#a7f6de4641b1e6815bbd5acda34f6d742", null ],

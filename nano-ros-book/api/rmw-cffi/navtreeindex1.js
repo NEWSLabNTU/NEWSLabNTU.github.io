@@ -1,5 +1,6 @@
 var NAVTREEINDEX1 =
 {
+"structnros__rmw__vtable__t.html#aa28a69340dac2c3b863cb99a2594e17b":[5,0,0,35],
 "structnros__rmw__vtable__t.html#aa3451dca5ca97d597db19491266e698e":[5,0,0,62],
 "structnros__rmw__vtable__t.html#aa3f23c73d1ea604b3e18812da268e6e8":[5,0,0,14],
 "structnros__rmw__vtable__t.html#aa54c86809f0054f0df411075ff0c7c40":[5,0,0,27],
@@ -158,7 +159,8 @@ var NAVTREEINDEX1 =
 "structrmw__session__t.html#aa205831c44c9975a79f00f55ae884732":[5,0,26,1],
 "structrmw__session__t.html#aab901d531c1351af3107e2e17c2f7a62":[5,0,26,0],
 "structrmw__subscription__options__t.html":[5,0,27],
-"structrmw__subscription__options__t.html#a06c9e8d4afbf2e99f2d0e5370b628412":[5,0,27,1],
+"structrmw__subscription__options__t.html#a06c9e8d4afbf2e99f2d0e5370b628412":[5,0,27,2],
+"structrmw__subscription__options__t.html#aa34d44fb70d9f918d62725e6205fbcff":[5,0,27,1],
 "structrmw__subscription__options__t.html#af5b2054746686863dd1aa4961357f589":[5,0,27,0],
 "structrmw__subscription__t.html":[5,0,28],
 "structrmw__subscription__t.html#a18270a001b1a4368bff2d3fc7845f36b":[5,0,28,0],
