@@ -1,5 +1,7 @@
 var NAVTREEINDEX5 =
 {
+"structrclc__qos__t.html#ac7c543454e8a27d5f728c0d5d873dd75":[11,0,53,6],
+"structrclc__qos__t.html#ad52fb6a1c4f8622b619ca10238a3dd2b":[11,0,53,9],
 "structrclc__qos__t.html#adfa09e81486fe325db99408ef0447c18":[11,0,53,8],
 "structrclc__qos__t.html#ae6443b56025358033dfddc3c0a4ee84b":[11,0,53,1],
 "structrclc__sched__context__t.html":[11,0,54],

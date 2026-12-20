@@ -115,6 +115,8 @@ var nros__generated_8h =
     [ "RCLC_RET_REENTRANT", "nros__generated_8h.html#add90ccb197dbc1d6ff1669a85e76a0e7", null ],
     [ "RCLC_RET_REJECTED", "nros__generated_8h.html#a76d48fc0e0bd79f133582acd175fa866", null ],
     [ "RCLC_RET_SERVICE_FAILED", "nros__generated_8h.html#a26d5aa9397aa31a47135d794d2c392da", null ],
+    [ "RCLC_RET_SLOT_CONTENDED", "nros__generated_8h.html#aa2519ca79b91f5f427c2550c10f07be5", null ],
+    [ "RCLC_RET_SLOT_EXHAUSTED", "nros__generated_8h.html#a7b0ff1f1473e3fb1564a591ba7e0e322", null ],
     [ "RCLC_RET_STALE_NODE", "nros__generated_8h.html#a1662256ad554b9df2b55f87968ade6ea", null ],
     [ "RCLC_RET_SUBSCRIPTION_FAILED", "nros__generated_8h.html#aa0e2e937e3975d9219232bb4ec7c6fd2", null ],
     [ "RCLC_RET_TRY_AGAIN", "nros__generated_8h.html#a0f77d931ab6df50f40d7b3be57347212", null ],
